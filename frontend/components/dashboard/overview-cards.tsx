@@ -1,69 +1,76 @@
 "use client";
 
-interface OverviewCard {
-  title: string;
-  value: string;
-  change: string;
-  positive?: boolean;
-}
+import { useTransactions } from "@/hooks/use-transactions";
+import { formatCurrency } from "@/lib/currency";
 
-interface OverviewCardsProps {
-  data?: OverviewCard[];
-}
+export default function OverviewCards() {
+  const { transactions, isLoading } = useTransactions();
 
-const defaultCards = [
-  {
-    title: "Portfolio Value",
-    value: "$85,240",
-    change: "+12.5%",
-    positive: true,
-  },
-  {
-    title: "Today's Gain",
-    value: "$1,240",
-    change: "+2.4%",
-    positive: true,
-  },
-  {
-    title: "Total Investment",
-    value: "$70,000",
-    change: "+8.1%",
-    positive: true,
-  },
-  {
-    title: "Total Return",
-    value: "18.2%",
-    change: "+3.2%",
-    positive: true,
-  },
-];
+  const totalIncome = transactions
+    .filter((t) => t.type === "income")
+    .reduce((sum, t) => sum + Number(t.amount), 0);
 
-export default function OverviewCards({
-  data = defaultCards,
-}: OverviewCardsProps) {
+  const totalExpense = transactions
+    .filter((t) => t.type === "expense")
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+  const balance = totalIncome - totalExpense;
+
+  const balanceStatus =
+    balance > 0
+      ? { label: "Positive balance", color: "text-emerald-400" }
+      : balance < 0
+      ? { label: "Negative balance", color: "text-red-400" }
+      : { label: "Balance is zero", color: "text-slate-400" };
+
+  const cards = [
+    {
+      title: "Total Income",
+      value: formatCurrency(totalIncome),
+      positive: true,
+    },
+    {
+      title: "Total Expenses",
+      value: formatCurrency(totalExpense),
+      positive: false,
+    },
+    {
+      title: "Net Balance",
+      value: formatCurrency(balance),
+      positive: balance >= 0,
+    },
+    {
+      title: "Transactions",
+      value: `${transactions.length}`,
+      positive: true,
+    },
+  ];
+
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {data.map((card) => (
+      {cards.map((card) => (
         <div
           key={card.title}
-          className="rounded-xl bg-white p-5 shadow-sm"
+          className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-5 shadow-2xl shadow-emerald-500/10"
         >
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-400">
             {card.title}
           </p>
 
-          <h2 className="mt-2 text-2xl font-bold">
-            {card.value}
+          <h2 className="mt-2 text-2xl font-bold text-slate-100">
+            {isLoading ? "…" : card.value}
           </h2>
 
           <p
             className={`mt-2 text-sm ${
-              card.positive
-                ? "text-green-600"
-                : "text-red-600"
+              card.title === "Net Balance"
+                ? balanceStatus.color
+                : card.positive
+                ? "text-green-400"
+                : "text-red-400"
             }`}
           >
-            {card.change}
+            {card.title === "Net Balance" ? balanceStatus.label : ""}
           </p>
         </div>
       ))}

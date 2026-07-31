@@ -10,6 +10,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { formatCurrency } from "@/lib/currency";
 
 interface StockData {
   time: string;
@@ -26,13 +27,6 @@ export default function StockPerformance({
   data,
   stockName = "Stock",
 }: StockPerformanceProps) {
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 2,
-    }).format(value);
-
   const hasBenchmark =
     data.some((item) => item.benchmarkPrice !== undefined);
 
@@ -73,13 +67,13 @@ export default function StockPerformance({
             tickLine={false}
             axisLine={false}
             tickFormatter={(value) =>
-              `$${value}`
+              `₹${value}`
             }
           />
 
           <Tooltip
             formatter={(value, name) => [
-              formatCurrency(Number(value)),
+              formatCurrency(Number(value), { maximumFractionDigits: 2 }),
               String(name),
             ]}
             contentStyle={{

@@ -10,29 +10,23 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { formatCurrency } from "@/lib/currency";
 
-interface MarketData {
-  period: string;
-  inflow: number;
-  outflow: number;
+interface MonthlyChartData {
+  month: string;
+  income: number;
+  expense: number;
 }
 
 interface MarketChartProps {
-  data: MarketData[];
+  data: MonthlyChartData[];
 }
 
 export default function MarketChart({ data }: MarketChartProps) {
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(value);
-
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-[300px] items-center justify-center text-gray-500">
-        No market data available
+      <div className="flex h-[300px] items-center justify-center text-slate-400">
+        No data available
       </div>
     );
   }
@@ -52,21 +46,24 @@ export default function MarketChart({ data }: MarketChartProps) {
           <CartesianGrid
             strokeDasharray="3 3"
             vertical={false}
+            stroke="rgba(255,255,255,0.1)"
           />
 
           <XAxis
-            dataKey="period"
+            dataKey="month"
             fontSize={12}
             tickLine={false}
             axisLine={false}
+            tick={{ fill: "#94a3b8" }}
           />
 
           <YAxis
             fontSize={12}
             tickLine={false}
             axisLine={false}
+            tick={{ fill: "#94a3b8" }}
             tickFormatter={(value) =>
-              `$${value / 1000}k`
+              `₹${value / 1000}k`
             }
           />
 
@@ -76,29 +73,34 @@ export default function MarketChart({ data }: MarketChartProps) {
               String(name),
             ]}
             contentStyle={{
-              backgroundColor: "white",
+              backgroundColor: "rgba(13, 13, 18, 0.9)",
+              backdropFilter: "blur(12px)",
               borderRadius: "12px",
-              border: "1px solid #e5e7eb",
+              border: "1px solid rgba(255,255,255,0.1)",
+              boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
             }}
+            labelStyle={{ color: "#f1f5f9" }}
+            itemStyle={{ color: "#cbd5e1" }}
           />
 
           <Legend
             verticalAlign="top"
             height={36}
             iconType="circle"
+            wrapperStyle={{ color: "#94a3b8" }}
           />
 
           <Bar
-            dataKey="inflow"
-            name="Inflow"
-            fill="#3b82f6"
+            dataKey="income"
+            name="Income"
+            fill="#10b981"
             radius={[4, 4, 0, 0]}
           />
 
           <Bar
-            dataKey="outflow"
-            name="Outflow"
-            fill="#f43f5e"
+            dataKey="expense"
+            name="Expense"
+            fill="#fb7185"
             radius={[4, 4, 0, 0]}
           />
         </BarChart>

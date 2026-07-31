@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap");
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -22,6 +23,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
 
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -37,74 +41,91 @@
   --radius-lg: var(--radius);
 }
 
+/*
+  Single always-on dark glassmorphism theme. There is no light/dark toggle
+  in this app, so :root and .dark intentionally carry identical values —
+  .dark is kept only so components using `dark:` variants don't regress if
+  a toggle is ever added later.
+*/
 :root {
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.15 0 0);
+  /* Near-black base */
+  --background: #0a0a0f;
+  --foreground: #f1f5f9;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.15 0 0);
+  /* Glass panel: near-transparent white over the dark base + backdrop-blur (applied in component classes) */
+  --card: rgb(255 255 255 / 4%);
+  --card-foreground: #f1f5f9;
 
-  --primary: oklch(0.55 0.22 255);
-  --primary-foreground: oklch(1 0 0);
+  /* Emerald — buttons, active states, focus rings, chart lines */
+  --primary: #10b981;
+  --primary-foreground: #04120c;
 
-  --secondary: oklch(0.96 0 0);
-  --secondary-foreground: oklch(0.2 0 0);
+  /* Slightly brighter glass surface for secondary controls */
+  --secondary: rgb(255 255 255 / 6%);
+  --secondary-foreground: #f1f5f9;
 
-  --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.55 0 0);
+  --muted: rgb(255 255 255 / 4%);
+  --muted-foreground: #94a3b8;
 
-  --accent: oklch(0.95 0.02 255);
-  --accent-foreground: oklch(0.2 0 0);
+  /* Bright teal — used solid for icons/badges/glows and as menu hover surfaces */
+  --accent: #2dd4bf;
+  --accent-foreground: #04120c;
 
-  --border: oklch(0.9 0 0);
-  --input: oklch(0.9 0 0);
-  --ring: oklch(0.55 0.22 255);
+  --destructive: #ef4444;
+  --destructive-foreground: #fef2f2;
 
-  --radius: 0.75rem;
+  --border: rgb(45 212 191 / 14%);
+  --input: rgb(255 255 255 / 8%);
+  --ring: #10b981;
 
-  --chart-1: #2563eb;
-  --chart-2: #10b981;
-  --chart-3: #f59e0b;
-  --chart-4: #ef4444;
-  --chart-5: #8b5cf6;
+  --radius: 1rem;
 
-  --sidebar: white;
-  --sidebar-foreground: #111827;
-  --sidebar-primary: #2563eb;
+  --chart-1: #10b981;
+  --chart-2: #22d3ee;
+  --chart-3: #a78bfa;
+  --chart-4: #34d399;
+  --chart-5: #fbbf24;
+
+  --sidebar: rgb(255 255 255 / 3%);
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: #10b981;
 }
 
 .dark {
-  --background: oklch(0.14 0 0);
-  --foreground: oklch(0.98 0 0);
+  --background: #0a0a0f;
+  --foreground: #f1f5f9;
 
-  --card: oklch(0.18 0 0);
-  --card-foreground: oklch(0.98 0 0);
+  --card: rgb(255 255 255 / 4%);
+  --card-foreground: #f1f5f9;
 
-  --primary: oklch(0.7 0.18 255);
-  --primary-foreground: black;
+  --primary: #10b981;
+  --primary-foreground: #04120c;
 
-  --secondary: oklch(0.2 0 0);
-  --secondary-foreground: oklch(0.98 0 0);
+  --secondary: rgb(255 255 255 / 6%);
+  --secondary-foreground: #f1f5f9;
 
-  --muted: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.7 0 0);
+  --muted: rgb(255 255 255 / 4%);
+  --muted-foreground: #94a3b8;
 
-  --accent: oklch(0.25 0.02 255);
-  --accent-foreground: oklch(0.98 0 0);
+  --accent: #2dd4bf;
+  --accent-foreground: #04120c;
 
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.7 0.18 255);
+  --destructive: #ef4444;
+  --destructive-foreground: #fef2f2;
 
-  --chart-1: #3b82f6;
-  --chart-2: #34d399;
-  --chart-3: #fbbf24;
-  --chart-4: #f87171;
-  --chart-5: #a78bfa;
+  --border: rgb(45 212 191 / 14%);
+  --input: rgb(255 255 255 / 8%);
+  --ring: #10b981;
 
-  --sidebar: oklch(0.18 0 0);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: #3b82f6;
+  --chart-1: #10b981;
+  --chart-2: #22d3ee;
+  --chart-3: #a78bfa;
+  --chart-4: #34d399;
+  --chart-5: #fbbf24;
+
+  --sidebar: rgb(255 255 255 / 3%);
+  --sidebar-foreground: #f1f5f9;
+  --sidebar-primary: #10b981;
 }
 
 @layer base {
@@ -114,7 +135,13 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgb(16 185 129 / 15%), transparent),
+      linear-gradient(180deg, #0d0d12 0%, #0a0a0f 100%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    min-height: 100vh;
   }
 
   html {

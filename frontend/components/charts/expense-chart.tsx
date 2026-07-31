@@ -7,6 +7,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { formatCurrency } from "@/lib/currency";
 
 interface ExpenseData {
   category: string;
@@ -26,13 +27,6 @@ export default function ExpenseChart({ data }: ExpenseChartProps) {
       </div>
     );
   }
-
-  const formatCurrency = (value: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(value);
 
   return (
     <div className="h-[300px] w-full">
