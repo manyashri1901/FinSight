@@ -1,90 +1,135 @@
-# FinSight 💰
+# FinSight
 
-## Personal Finance Intelligence Platform
+A personal finance application that tracks income and expenses and turns the
+transaction history into spending analytics — category breakdowns, month-over-month
+movement, and where a budget is actually going.
 
-FinSight is a full-stack FinTech platform that helps users track, analyze, and improve their financial habits through intelligent spending insights.
+Most expense trackers stop at recording transactions. The goal here is the layer
+above that: given a few months of data, what changed, and what's worth acting on.
 
-Unlike traditional expense trackers, FinSight focuses on financial behavior analysis, spending patterns, and actionable recommendations.
+## Status
 
----
+MVP is functional. Authentication, transaction management, the dashboard and the
+analytics views all work end to end. Financial health scoring and the
+month-over-month "What Changed?" comparison are partially built — see Roadmap.
 
-## ✨ Features
+## Features
 
-- Secure user authentication
-- Income and expense tracking
-- Interactive financial dashboard
-- Spending analytics
-- Category-wise expense analysis
-- Financial health score
-- Monthly spending comparison ("What Changed?")
-- Budget insights and recommendations
+Working
 
----
+- JWT-based authentication with hashed passwords and protected API routes
+- Income and expense transactions — create, edit, delete, list with filtering
+- Dashboard summarising balance, income and spend for the selected period
+- Category-wise expense breakdown with interactive charts
+- Spending analytics across time periods
 
-## 🏗️ Tech Stack
+**In progress**
 
-### Frontend
-- Next.js
-- TypeScript
-- Tailwind CSS
-- Shadcn UI
-- Recharts
+- Financial health score — a composite metric over savings rate, category
+  concentration and spending volatility
+- "What Changed?" — month-over-month comparison highlighting the categories
+  driving a change in total spend
 
-### Backend
-- FastAPI
-- Python
-- REST APIs
+## Architecture
 
-### Database
-- PostgreSQL
-- SQLAlchemy
-- Alembic
+```
+Next.js frontend  ──▶  FastAPI backend  ──▶  PostgreSQL
+   (TypeScript)          (JWT auth,           (SQLAlchemy
+                          REST API)            + Alembic migrations)
+```
 
-### Security
-- JWT Authentication
-- Password hashing
-- API validation
-- Secure authentication flow
+The backend owns all business logic and validation; the frontend is a typed
+client over the REST API. Schema changes go through Alembic migrations rather
+than being applied by hand, so the database state is reproducible.
 
----
+## Stack
 
-## 📂 Project Structure
-FinSight
-│
-├── frontend # Next.js frontend
-│
-├── backend # FastAPI backend
-│
-├── docs # Documentation
-│
+**Frontend** — Next.js, TypeScript, Tailwind CSS, shadcn/ui, Recharts
+**Backend** — FastAPI, Python, Pydantic
+**Database** — PostgreSQL, SQLAlchemy, Alembic
+**Auth** — JWT, password hashing, request validation via Pydantic schemas
+
+## Project structure
+
+```
+FinSight/
+├── backend/
+│   ├── app/
+│   │   ├── api/          # FastAPI routes
+│   │   ├── models/       # SQLAlchemy models
+│   │   ├── schemas/      # Pydantic request/response schemas
+│   │   ├── core/         # config, security, JWT handling
+│   │   └── main.py
+│   ├── alembic/          # database migrations
+│   └── requirements.txt
+├── frontend/
+│   ├── app/              # Next.js routes
+│   ├── components/       # UI components
+│   ├── lib/              # API client, helpers
+│   └── package.json
 └── README.md
+```
 
----
+## Running locally
 
-## 🚀 Roadmap
+Requirements: Python 3.11+, Node 18+, PostgreSQL 14+
 
-### MVP
-- Authentication
-- Transaction management
-- Dashboard
-- Analytics
-- Financial insights
+**Backend**
 
-### Future
-- Subscription intelligence
-- Spending leak detection
-- Budget forecasting
-- AI-powered recommendations
-- AWS deployment
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
 
----
+cp .env.example .env            # set DATABASE_URL and SECRET_KEY
+alembic upgrade head
+uvicorn app.main:app --reload
+```
 
-## 🎯 Goal
+API runs at `http://localhost:8000`; interactive docs at `/docs`.
 
-Build a secure and scalable FinTech SaaS platform that transforms financial data into meaningful insights.
+**Frontend**
 
----
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Runs at `http://localhost:3000`.
+
+## Security notes
+
+- Passwords are hashed, never stored or logged in plaintext
+- JWTs are signed with a secret read from the environment, not committed
+- `.env` is gitignored — no credentials in the repository
+- All request bodies are validated by Pydantic schemas before reaching the
+  database layer
+
+## Limitations
+
+- Transactions are entered manually; there is no bank or UPI import yet, which
+  is the main thing standing between this and daily use
+- Single currency (INR), no conversion handling
+- Analytics are computed on request rather than precomputed, which is fine at
+  personal-scale data volumes but would need caching beyond a few thousand
+  transactions
+- No recurring-transaction detection, so subscriptions appear as unrelated
+  monthly entries
+
+## Roadmap
+
+- Complete the financial health score and month-over-month comparison
+- Subscription and recurring-payment detection
+- Budget forecasting from historical spend
+- Bank statement / CSV import
+- Deployment (Docker + AWS)
 
 ## Author
 
 Manya Shrivastava
+
+## License
+
+MIT
