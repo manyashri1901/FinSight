@@ -124,7 +124,14 @@ Runs at `http://localhost:3000`.
 - Subscription and recurring-payment detection
 - Budget forecasting from historical spend
 - Bank statement / CSV import
-- Deployment (Docker + AWS)
+- [x] Production Deployment (Docker + Vercel / Render / AWS) — see [DEPLOYMENT.md](DEPLOYMENT.md)
+
+## Deployment
+
+Refer to [DEPLOYMENT.md](DEPLOYMENT.md) for full deployment instructions:
+- **Cloud (Free)**: Vercel (Frontend) + Render / Railway (Backend) + Neon / Supabase (Postgres)
+- **1-Click**: Render Blueprint (`render.yaml`)
+- **Docker Compose**: `docker compose up --build`
 
 ## Author
 

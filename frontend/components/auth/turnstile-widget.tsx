@@ -31,18 +31,20 @@ interface TurnstileWidgetProps {
 export default function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
-  const [scriptReady, setScriptReady] = useState(false);
+  const [scriptReady, setScriptReady] = useState(() => 
+    typeof window !== "undefined" && Boolean(window.turnstile)
+  );
 
   useEffect(() => {
-    if (window.turnstile) {
-      setScriptReady(true);
+    if (typeof window !== "undefined" && window.turnstile) {
       return;
     }
 
     const existing = document.getElementById(SCRIPT_ID);
     if (existing) {
-      existing.addEventListener("load", () => setScriptReady(true));
-      return;
+      const onExistingLoad = () => setScriptReady(true);
+      existing.addEventListener("load", onExistingLoad);
+      return () => existing.removeEventListener("load", onExistingLoad);
     }
 
     const script = document.createElement("script");

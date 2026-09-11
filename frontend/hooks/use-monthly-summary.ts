@@ -35,8 +35,36 @@ export function useMonthlySummary(): UseMonthlySummaryResult {
   }, []);
 
   useEffect(() => {
-    fetchSummary();
-  }, [fetchSummary]);
+    let ignore = false;
+
+    async function loadInitial() {
+      setError(null);
+      try {
+        const result = await analyticsService.monthlySummary();
+        if (!ignore) {
+          setData(result);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : "Could not reach the server. Please try again."
+          );
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadInitial();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   return { data, isLoading, error, refresh: fetchSummary };
 }
