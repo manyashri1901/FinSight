@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Alert from "@/components/shared/alert";
+import { CATEGORIES } from "@/constants/categories";
 import type { Transaction, TransactionCreatePayload, TransactionType } from "@/types/transaction";
 
 interface TransactionFormProps {
@@ -22,6 +23,23 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // A transaction saved before the list was fixed may have another category.
+  // Keep it selectable, so editing doesn't silently change it.
+  const legacyCategory =
+    initial && initial.type === type && !CATEGORIES[type].includes(initial.category)
+      ? initial.category
+      : null;
+
+  const changeType = (next: TransactionType) => {
+    setType(next);
+    // The two types have different categories
+    setCategory(
+      initial?.type === next ? initial.category
+        : CATEGORIES[next].includes(category) ? category
+        : ""
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -31,8 +49,8 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
       return;
     }
 
-    if (category.trim().length < 2) {
-      setError("Category must be at least 2 characters.");
+    if (!category) {
+      setError("Please choose a category.");
       return;
     }
 
@@ -52,7 +70,7 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
       await onSubmit({
         title: title.trim(),
         amount: numericAmount,
-        category: category.trim(),
+        category,
         type,
         transaction_date: transactionDate,
         description: description.trim() || null,
@@ -101,7 +119,7 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
           Type
           <select
             value={type}
-            onChange={(e) => setType(e.target.value as TransactionType)}
+            onChange={(e) => changeType(e.target.value as TransactionType)}
             className="field"
           >
             <option value="expense">Expense</option>
@@ -113,12 +131,24 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="field-label">
           Category
-          <input
+          <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             required
             className="field"
-          />
+          >
+            <option value="" disabled>
+              Choose…
+            </option>
+            {CATEGORIES[type].map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            {legacyCategory && (
+              <option value={legacyCategory}>{legacyCategory}</option>
+            )}
+          </select>
         </label>
 
         <label className="field-label">

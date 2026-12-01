@@ -5,3 +5,8 @@ export interface MonthlySummary {
   net: number;
   cumulative_balance: number;
 }
+
+export interface CategoryTotal {
+  category: string;
+  amount: number;
+}

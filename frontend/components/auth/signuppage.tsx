@@ -24,6 +24,8 @@ export default function SignupPage() {
   }, [signedIn, router]);
 
   const [turnstileToken, setTurnstileToken] = useState("");
+  // A captcha token works once. Changing this key gives a fresh widget.
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -52,6 +54,8 @@ export default function SignupPage() {
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setTurnstileToken("");
+      setCaptchaAttempt((n) => n + 1);
     } finally {
       setLoading(false);
     }
@@ -112,6 +116,7 @@ export default function SignupPage() {
         />
 
         <TurnstileWidget
+          key={captchaAttempt}
           onVerify={setTurnstileToken}
           onExpire={() => setTurnstileToken("")}
         />

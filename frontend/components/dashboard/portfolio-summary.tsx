@@ -2,13 +2,13 @@
 
 import PortfolioChart from "@/components/charts/portfolio-chart";
 import Alert from "@/components/shared/alert";
-import { useMonthlySummary } from "@/hooks/use-monthly-summary";
+import { useAnalytics } from "@/hooks/use-analytics";
 import { formatMonthShort } from "@/lib/dates";
 
 export default function PortfolioSummary() {
-  const { data, isLoading, error } = useMonthlySummary();
+  const { monthly, isLoading, error } = useAnalytics();
 
-  const chartData = [...data]
+  const chartData = [...monthly]
     .sort((a, b) => a.month.localeCompare(b.month))
     .map((row) => ({
       month: formatMonthShort(row.month),

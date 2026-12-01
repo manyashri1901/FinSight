@@ -8,9 +8,13 @@ your money goes each month.
 - JWT-based authentication with bcrypt-hashed passwords and protected API routes
 - Income and expense transactions: create, edit, delete and list
 - Dashboard with all-time totals for income, expenses and balance
-- Monthly income vs. expense chart and running balance chart
+- Monthly income vs. expense chart, running balance chart and all-time spending
+  by category
+- A fixed category list in the transaction form
 - Short text insights, including the change in total spend from one month to the
   next and the largest expense category
+- A read-only demo account with three months of sample data. It's rebuilt on the
+  first visit of each new month, so it covers the last three complete months.
 
 Not built yet: a financial health score, a category-by-category "What Changed?"
 comparison, budgets and recommendations.

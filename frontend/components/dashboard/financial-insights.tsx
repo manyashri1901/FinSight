@@ -1,6 +1,6 @@
 "use client";
 
-import { useMonthlySummary } from "@/hooks/use-monthly-summary";
+import { useAnalytics } from "@/hooks/use-analytics";
 import { useTransactions } from "@/hooks/use-transactions";
 import { formatCurrency } from "@/lib/currency";
 import { formatMonthName } from "@/lib/dates";
@@ -102,10 +102,10 @@ function getSavingsRateInsight(current: MonthlySummary): string {
 
 export default function FinancialInsights() {
   const {
-    data: monthlyRaw,
+    monthly: monthlyRaw,
     isLoading: monthlyLoading,
     error: monthlyError,
-  } = useMonthlySummary();
+  } = useAnalytics();
   const {
     transactions,
     isLoading: txnsLoading,
