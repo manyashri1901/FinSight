@@ -9,12 +9,15 @@ import urllib.request
 from app.config import settings
 
 RESEND_URL = "https://api.resend.com/emails"
-FROM_ADDRESS = "onboarding@resend.dev"
 
 
 def send_reset_code_email(to_email: str, code: str) -> bool:
+    if not settings.RESEND_API_KEY:
+        print("[RESEND ERROR] RESEND_API_KEY is not set", flush=True)
+        return False
+
     payload = {
-        "from": FROM_ADDRESS,
+        "from": settings.EMAIL_FROM,
         "to": [to_email],
         "subject": "Your FinSight reset code",
         "html": (

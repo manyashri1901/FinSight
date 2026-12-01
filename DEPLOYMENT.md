@@ -1,134 +1,139 @@
-# FinSight Deployment Guide
+# Deploying FinSight
 
-FinSight is built with:
-- **Frontend**: Next.js 16 (React 19, Tailwind CSS, Recharts)
-- **Backend**: FastAPI (Python 3.12, SQLAlchemy 2, Alembic, Pydantic)
-- **Database**: PostgreSQL 14+
+The recommended setup is the **frontend on Vercel** and the **backend on
+Render**, with PostgreSQL from Render, Neon or another provider. Free plans have
+limits (for example, services that sleep when idle and databases that expire),
+so check your provider's current terms.
 
-Below are the 3 best ways to deploy FinSight, from zero-cost free cloud hosting to full Docker containerization.
+## Before you start
 
----
+1. **Cloudflare Turnstile:** create a widget at
+   <https://dash.cloudflare.com/?to=/:account/turnstile> and add your Vercel
+   domain to its allowed hostnames. You get a *site key* (frontend) and a
+   *secret key* (backend). The test keys used for local development are rejected
+   by both deployments.
+2. **JWT secret** (only if you aren't using the Blueprint, which generates one):
+   `python -c "import secrets; print(secrets.token_hex(32))"`
 
-## Quick Reference: Environment Variables
+## 1. Backend on Render
 
-### Backend Environment Variables (`backend/.env`)
+Create a **Web Service** from the repository:
 
-| Variable | Description | Example / Default |
-| :--- | :--- | :--- |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@host:5432/dbname?sslmode=require` |
-| `JWT_SECRET_KEY` | 32+ character hex string for signing JWT tokens | `openssl rand -hex 32` |
-| `ALLOWED_ORIGINS` | Comma-separated allowed frontend domains (or `*`) | `https://finsight.vercel.app,http://localhost:3000` |
-| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile captcha secret key | `1x0000000000000000000000000000000AA` (testing default) |
-| `RESEND_API_KEY` | Resend API key for password reset emails (optional) | `re_123456789...` |
+| Setting | Value |
+| --- | --- |
+| Root directory | `backend` |
+| Runtime | Python 3 |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `sh start.sh` |
+| Health check path | `/` |
 
-### Frontend Environment Variables (`frontend/.env.local`)
+`start.sh` runs `alembic upgrade head` and then starts uvicorn. The Python
+version comes from `backend/.python-version`.
 
-| Variable | Description | Example / Default |
-| :--- | :--- | :--- |
-| `NEXT_PUBLIC_API_URL` | Base URL of your deployed FastAPI backend | `https://finsight-backend.onrender.com` |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`| Cloudflare Turnstile site key | `1x00000000000000000000AA` (testing default) |
+| Variable | Required | Value |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Your PostgreSQL connection string |
+| `JWT_SECRET_KEY` | Yes | 32 or more random characters |
+| `TURNSTILE_SECRET_KEY` | Yes | Your real secret key |
+| `ALLOWED_ORIGINS` | Yes | Your frontend's exact origin, such as `https://your-app.vercel.app`. Separate several with commas. |
+| `TRUSTED_PROXY_HOPS` | Yes | `1` (see below) |
+| `RESEND_API_KEY` | No | Only for password reset email |
+| `EMAIL_FROM` | No | Sender on a domain you've verified in Resend |
 
----
+The service **will not start** if a required secret is missing or weak, if
+`ALLOWED_ORIGINS` contains `*`, or if the Turnstile key is a test key. If you
+leave `ALLOWED_ORIGINS` unset it only allows localhost, so your deployed
+frontend will be blocked.
 
-## Option 1: Free Managed Cloud (Recommended)
+Vercel gives each preview deployment its own address. Wildcards aren't accepted,
+so previews can't call the production API unless you list their address.
 
-This setup costs **\$0/month** and uses standard modern hosting:
-- **Database**: [Neon](https://neon.tech) or [Supabase](https://supabase.com) (Free PostgreSQL)
-- **Backend API**: [Render](https://render.com) (Free Web Service)
-- **Frontend**: [Vercel](https://vercel.com) (Free Next.js Edge Hosting)
+## 2. Frontend on Vercel
 
-### Step 1: Create Free PostgreSQL Database (Neon or Supabase)
-1. Go to [neon.tech](https://neon.tech) and create a free project named `finsight`.
-2. Copy your Connection String (`postgresql://...`).
-   *(Note: FinSight automatically handles `postgres://` or `postgresql://` formats).*
+Import the repository and set the **root directory** to `frontend`.
 
-### Step 2: Deploy Backend on Render
-1. Push your repository to your GitHub account.
-2. Sign up / Log in to [Render](https://render.com).
-3. Click **New +** → **Web Service**.
-4. Connect your GitHub repository.
-5. Configure the following:
-   - **Name**: `finsight-backend`
-   - **Root Directory**: `backend`
-   - **Environment**: `Python 3`
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `sh start.sh` (or `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`)
-   - **Instance Type**: `Free`
-6. Under **Environment Variables**, add:
-   - `DATABASE_URL`: *(Your Neon/Supabase connection string)*
-   - `JWT_SECRET_KEY`: *(Generate with `python -c "import secrets; print(secrets.token_hex(32))"`)*
-   - `ALLOWED_ORIGINS`: `*` (or your Vercel URL once deployed)
-   - `TURNSTILE_SECRET_KEY`: `1x0000000000000000000000000000000AA`
-   - `RESEND_API_KEY`: *(Leave blank or enter your key from resend.com)*
-7. Click **Deploy Web Service**.
-8. Once deployed, copy your backend URL: e.g. `https://finsight-backend.onrender.com`.
+| Variable | Required | Value |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | Yes | The backend's full URL, such as `https://your-backend.onrender.com` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Yes | Your real site key |
+| `NEXT_PUBLIC_PASSWORD_RESET_ENABLED` | No | `true` only once email works |
 
-### Step 3: Deploy Frontend on Vercel
-1. Sign up / Log in to [Vercel](https://vercel.com).
-2. Click **Add New** → **Project**.
-3. Import your GitHub repository.
-4. Set **Root Directory** to `frontend`.
-5. Under **Environment Variables**, add:
-   - `NEXT_PUBLIC_API_URL`: `https://finsight-backend.onrender.com` (your backend URL from Step 2, no trailing slash)
-   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: `1x00000000000000000000AA`
-6. Click **Deploy**.
-7. Your app will be live at `https://your-project.vercel.app`!
+These values are built into the JavaScript, so **redeploy after changing one**.
+The build fails with an explanation if one is missing or unsuitable.
 
-*(Optional: Once Vercel provides your domain, update `ALLOWED_ORIGINS` in Render environment variables to `https://your-project.vercel.app` for strict security).*
+Then set `ALLOWED_ORIGINS` on Render to the address Vercel gives you.
 
----
+## 3. Check the deployment
 
-## Option 2: All-in-One Cloud via Render Blueprint
+1. Open the frontend and select **Try demo account**. This exercises the API,
+   the database and CORS.
+2. Create an account, which exercises Turnstile.
+3. Log out and enter a wrong password six times. The sixth attempt should say
+   there have been too many attempts.
 
-This repository includes a [`render.yaml`](./render.yaml) file that can deploy PostgreSQL, FastAPI, and Next.js together:
+**Check `TRUSTED_PROXY_HOPS`.** Login and signup are rate limited by IP address,
+which the app reads from the `X-Forwarded-For` header. The value `1` has not
+been verified against a live Render service. From two different networks (for
+example Wi-Fi and mobile data), make sure that using up the demo or signup limit
+on one doesn't block the other. If it does, the app is seeing a proxy's address
+instead of the visitor's; inspect the header on your host and adjust the number.
+Never set it higher than the number of proxies you control, or visitors can
+forge their address.
 
-1. Push your repository to GitHub.
-2. In [Render](https://render.com), click **New +** → **Blueprint**.
-3. Select your repository.
-4. Render will parse `render.yaml` and provision:
-   - `finsight-db` (PostgreSQL)
-   - `finsight-backend` (FastAPI Web Service with auto-migrations)
-   - `finsight-frontend` (Next.js Web Service)
-5. Click **Apply**.
+Rate limits are held in memory. They reset on restart and aren't shared between
+instances.
 
----
+## Password reset email
 
-## Option 3: Docker Compose (VPS / AWS EC2 / DigitalOcean / Local)
+The "Forgot password" link is hidden, and its page returns "Page not found",
+until email works. Resend's default sender (`onboarding@resend.dev`) only
+delivers to your own Resend account. To enable it:
 
-Deploy the entire stack (Database + Backend + Frontend) on any server with Docker installed:
+1. Verify a domain in Resend.
+2. On Render, set `RESEND_API_KEY` and `EMAIL_FROM` (an address on that domain).
+3. Request a code for an address that isn't your Resend account, using the API's
+   `/auth/forgot-password`, and confirm it arrives.
+4. On Vercel, set `NEXT_PUBLIC_PASSWORD_RESET_ENABLED=true` and redeploy.
 
-### 1. Prerequisites
-Ensure `docker` and `docker compose` are installed on your host machine.
+## Upgrading an existing installation
 
-### 2. Run the Stack
-From the project root directory:
+New versions can add database columns. On Render, `start.sh` applies them
+automatically. Elsewhere:
 
 ```bash
-docker compose up -d --build
+cd backend
+pip install -r requirements.txt
+alembic upgrade head
 ```
 
-### 3. Verify
-- **Frontend**: `http://<your-server-ip>:3000`
-- **Backend API**: `http://<your-server-ip>:8000`
-- **Interactive API Docs**: `http://<your-server-ip>:8000/docs`
-- **Database**: Running on port `5432` with automated persistent volume `finsight-pgdata`.
+Everyone is signed out once after upgrading to token versioning.
 
-To check logs:
+## Alternative: Render Blueprint
+
+[`render.yaml`](./render.yaml) creates the database, backend and a Next.js
+frontend on Render. In Render, choose **New → Blueprint** and enter the values
+it asks for. If you use Vercel for the frontend, remove the `finsight-frontend`
+service from the file first. The backend and frontend need each other's URLs, so
+you may have to update `ALLOWED_ORIGINS` and `NEXT_PUBLIC_API_URL` after the
+first deploy and then redeploy.
+
+## Alternative: Docker Compose
+
+Create a `.env` file next to `docker-compose.yml`:
+
 ```bash
-docker compose logs -f backend
+# Letters and digits only, because it becomes part of a URL
+POSTGRES_PASSWORD=...
+JWT_SECRET_KEY=...
+# For anything other than your own machine, also set:
+# ALLOWED_ORIGINS=https://your-domain
+# NEXT_PUBLIC_API_URL=https://api.your-domain
+# NEXT_PUBLIC_TURNSTILE_SITE_KEY=...
+# TURNSTILE_SECRET_KEY=...
 ```
 
-To stop the services:
-```bash
-docker compose down
-```
-
----
-
-## Production Security Checklist
-
-- [x] **Database migrations**: Automated on boot via `start.sh` and Docker entrypoint.
-- [x] **CORS origins**: Set `ALLOWED_ORIGINS` to your exact frontend domain in production.
-- [x] **Secret Keys**: Never commit `.env` files with production secrets. Use strong random strings for `JWT_SECRET_KEY`.
-- [x] **Turnstile Captcha**: For production, register a domain on [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) and replace test keys with your production site key and secret key.
-- [x] **Password Reset Email**: Provide a verified sender domain and API key from [Resend](https://resend.com) in `RESEND_API_KEY`.
+Then run `docker compose up -d --build`. The defaults are for local use: they
+use the Turnstile test keys and plain HTTP. The compose file does not set up
+HTTPS, so put a reverse proxy in front before exposing it, and add
+`ENVIRONMENT=production` to the `.env` file. The database port is only
+reachable from the host machine.

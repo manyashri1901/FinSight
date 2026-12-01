@@ -66,6 +66,9 @@ class Settings(BaseSettings):
 
     # Resend (transactional email)
     RESEND_API_KEY: str = ""
+    # Resend's shared test sender only delivers to your own Resend account.
+    # To email real users, verify a domain and set an address on it.
+    EMAIL_FROM: str = "onboarding@resend.dev"
 
     # CORS allowed origins, comma-separated. "*" is not accepted.
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"

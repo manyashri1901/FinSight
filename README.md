@@ -65,7 +65,7 @@ FinSight/
 
 ## Running locally
 
-Requirements: Python 3.11+, Node 18+, PostgreSQL 14+
+Requirements: Python 3.12, Node 22.12+, PostgreSQL 14+
 
 **Backend**
 
@@ -76,7 +76,7 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 cp .env.example .env            # set DATABASE_URL and JWT_SECRET_KEY
-alembic upgrade head
+alembic upgrade head            # run again after pulling new migrations
 uvicorn app.main:app --reload
 ```
 
@@ -86,6 +86,7 @@ API runs at `http://localhost:8000`; interactive docs at `/docs`.
 
 ```bash
 cd frontend
+cp .env.example .env.local
 npm install
 npm run dev
 ```
@@ -102,6 +103,24 @@ cd backend
 pip install -r requirements-dev.txt
 TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/finsight_test pytest
 ```
+
+On Windows PowerShell:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://user:pass@localhost:5432/finsight_test"
+pytest
+```
+
+Frontend tests, lint and build:
+
+```bash
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+GitHub Actions runs all of these, plus dependency audits, on every pull request.
 
 ## Security notes
 

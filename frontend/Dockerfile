@@ -6,8 +6,8 @@ FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-COPY package.json package-lock.json* ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 # Step 2: Build the source code
 FROM base AS builder
@@ -20,6 +20,10 @@ ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ARG NEXT_PUBLIC_PASSWORD_RESET_ENABLED=false
+ENV NEXT_PUBLIC_PASSWORD_RESET_ENABLED=$NEXT_PUBLIC_PASSWORD_RESET_ENABLED
+# The runner stage below starts the standalone server
+ENV BUILD_STANDALONE=true
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npm run build
