@@ -1,34 +1,19 @@
 # FinSight
 
-A personal finance application that tracks income and expenses and turns the
-transaction history into spending analytics — category breakdowns, month-over-month
-movement, and where a budget is actually going.
-
-Most expense trackers stop at recording transactions. The goal here is the layer
-above that: given a few months of data, what changed, and what's worth acting on.
-
-## Status
-
-MVP is functional. Authentication, transaction management, the dashboard and the
-analytics views all work end to end. Financial health scoring and the
-month-over-month "What Changed?" comparison are partially built — see Roadmap.
+A personal finance application that tracks income and expenses and shows where
+your money goes each month.
 
 ## Features
 
-Working
+- JWT-based authentication with bcrypt-hashed passwords and protected API routes
+- Income and expense transactions: create, edit, delete and list
+- Dashboard with all-time totals for income, expenses and balance
+- Monthly income vs. expense chart and running balance chart
+- Short text insights, including the change in total spend from one month to the
+  next and the largest expense category
 
-- JWT-based authentication with hashed passwords and protected API routes
-- Income and expense transactions — create, edit, delete, list with filtering
-- Dashboard summarising balance, income and spend for the selected period
-- Category-wise expense breakdown with interactive charts
-- Spending analytics across time periods
-
-**In progress**
-
-- Financial health score — a composite metric over savings rate, category
-  concentration and spending volatility
-- "What Changed?" — month-over-month comparison highlighting the categories
-  driving a change in total spend
+Not built yet: a financial health score, a category-by-category "What Changed?"
+comparison, budgets and recommendations.
 
 ## Architecture
 
@@ -44,7 +29,7 @@ than being applied by hand, so the database state is reproducible.
 
 ## Stack
 
-**Frontend** — Next.js, TypeScript, Tailwind CSS, shadcn/ui, Recharts
+**Frontend** — Next.js, TypeScript, Tailwind CSS, Recharts, Zustand
 **Backend** — FastAPI, Python, Pydantic
 **Database** — PostgreSQL, SQLAlchemy, Alembic
 **Auth** — JWT, password hashing, request validation via Pydantic schemas
@@ -55,17 +40,21 @@ than being applied by hand, so the database state is reproducible.
 FinSight/
 ├── backend/
 │   ├── app/
-│   │   ├── api/          # FastAPI routes
+│   │   ├── routes/       # FastAPI routes
+│   │   ├── services/     # business logic
 │   │   ├── models/       # SQLAlchemy models
 │   │   ├── schemas/      # Pydantic request/response schemas
-│   │   ├── core/         # config, security, JWT handling
+│   │   ├── utils/        # passwords and JWTs, rate limiting, captcha, email
+│   │   ├── config.py
 │   │   └── main.py
 │   ├── alembic/          # database migrations
+│   ├── tests/
 │   └── requirements.txt
 ├── frontend/
 │   ├── app/              # Next.js routes
 │   ├── components/       # UI components
-│   ├── lib/              # API client, helpers
+│   ├── services/         # API client
+│   ├── store/, hooks/    # client state
 │   └── package.json
 └── README.md
 ```
@@ -82,7 +71,7 @@ python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
-cp .env.example .env            # set DATABASE_URL and SECRET_KEY
+cp .env.example .env            # set DATABASE_URL and JWT_SECRET_KEY
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
@@ -99,13 +88,26 @@ npm run dev
 
 Runs at `http://localhost:3000`.
 
+## Tests
+
+The backend tests need a disposable PostgreSQL database whose name ends in
+`_test`. **It is wiped on every run.**
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/finsight_test pytest
+```
+
 ## Security notes
 
-- Passwords are hashed, never stored or logged in plaintext
-- JWTs are signed with a secret read from the environment, not committed
-- `.env` is gitignored — no credentials in the repository
-- All request bodies are validated by Pydantic schemas before reaching the
-  database layer
+- Passwords are hashed with bcrypt and never stored in plaintext
+- The JWT secret is read from the environment; the app won't start without one
+- Login, signup and password reset are rate limited (in memory, so limits reset
+  on restart and aren't shared between instances)
+- A password reset invalidates earlier reset codes and signs out all sessions
+- Request bodies are parsed with Pydantic schemas; some edge cases are not yet
+  validated
 
 ## Limitations
 
@@ -120,7 +122,8 @@ Runs at `http://localhost:3000`.
 
 ## Roadmap
 
-- Complete the financial health score and month-over-month comparison
+- Financial health score
+- "What Changed?" month-over-month comparison by category
 - Subscription and recurring-payment detection
 - Budget forecasting from historical spend
 - Bank statement / CSV import

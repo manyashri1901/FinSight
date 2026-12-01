@@ -9,7 +9,6 @@ import FinancialInsights from "./financial-insights";
 import MarketOverview from "./market-overview";
 import PortfolioSummary from "./portfolio-summary";
 import RecentTransactions from "./recent-transactions";
-import Watchlist from "./watchlist";
 
 
 export default function DashboardPage() {
@@ -58,14 +57,8 @@ export default function DashboardPage() {
         <FinancialInsights />
 
 
-        {/* Transactions + Watchlist */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          <RecentTransactions />
-
-          <Watchlist />
-
-        </div>
+        {/* Transactions */}
+        <RecentTransactions />
 
 
       </div>

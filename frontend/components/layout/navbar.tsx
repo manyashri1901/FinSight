@@ -44,20 +44,6 @@ export default function Navbar() {
           >
             Dashboard
           </Link>
-
-          <a
-            href="#features"
-            className="text-muted-foreground transition hover:text-primary"
-          >
-            Features
-          </a>
-
-          <a
-            href="#pricing"
-            className="text-muted-foreground transition hover:text-primary"
-          >
-            Pricing
-          </a>
         </div>
 
         {/* Right Side */}

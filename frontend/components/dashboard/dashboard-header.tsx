@@ -15,7 +15,7 @@ export default function DashboardHeader({
         </h1>
 
         <p className="mt-1 text-sm text-slate-400">
-          Track your portfolio performance and market trends.
+          Your income and expenses.
         </p>
       </div>
 
