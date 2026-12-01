@@ -1,27 +1,29 @@
 "use client";
 
+import { formatDay } from "@/lib/dates";
+
 interface DashboardHeaderProps {
   userName?: string;
 }
 
-export default function DashboardHeader({
-  userName = "Investor",
-}: DashboardHeaderProps) {
+function today(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export default function DashboardHeader({ userName }: DashboardHeaderProps) {
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-6 shadow-2xl shadow-emerald-500/10 md:flex-row md:items-center">
+    <header className="flex flex-col justify-between gap-1 border-b border-border pb-4 sm:flex-row sm:items-end">
       <div>
-        <h1 className="text-2xl font-bold text-slate-100">
-          Welcome back, {userName} 👋
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-400">
-          Your income and expenses.
-        </p>
+        <p className="text-lg font-semibold tracking-tight">FinSight</p>
+        <h1 className="mt-3 text-xl font-semibold">Dashboard</h1>
+        {userName && (
+          <p className="text-sm text-muted-foreground">Signed in as {userName}</p>
+        )}
       </div>
 
-      <div className="text-sm text-slate-400">
-        {new Date().toLocaleDateString()}
-      </div>
-    </div>
+      <p className="text-sm text-muted-foreground">{formatDay(today())}</p>
+    </header>
   );
 }

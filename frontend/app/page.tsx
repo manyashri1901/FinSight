@@ -1,23 +1,5 @@
-import Navbar from "@/components/layout/navbar";
-import Footer from "@/components/layout/footer";
-import HeroSection from "@/components/landing/hero-section";
-import CTASection from "@/components/landing/cta-section";
+import LandingPage from "@/components/landing/landing-page";
 
-
-export default function Home(){
-
-return(
-<main>
-
-<Navbar />
-
-<HeroSection />
-
-<CTASection />
-
-<Footer />
-
-</main>
-)
-
+export default function Home() {
+  return <LandingPage />;
 }

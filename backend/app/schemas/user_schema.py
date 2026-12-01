@@ -81,6 +81,8 @@ class UserResponse(UserBase):
 
     is_verified: bool
 
+    is_demo: bool
+
     currency: str
 
     timezone: str

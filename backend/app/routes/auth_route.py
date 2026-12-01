@@ -28,6 +28,7 @@ from app.services.password_reset_service import (
     request_password_reset,
     reset_password as reset_password_service,
 )
+from app.services.demo_service import DEMO_EMAIL, ensure_demo_user
 from app.utils.dependencies import get_current_user
 from app.utils.turnstile import verify_turnstile_token
 from app.utils import rate_limit
@@ -57,6 +58,12 @@ def signup(user_in: UserCreate, request: Request, db: Session = Depends(get_db))
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Captcha verification failed. Please try again.",
+        )
+
+    if user_in.email.lower() == DEMO_EMAIL:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered",
         )
 
     try:
@@ -111,6 +118,22 @@ def login(
     rate_limit.clear(pair.key)
     rate_limit.refund(by_account, by_ip)
 
+    token = create_user_token(user)
+    return TokenResponse(access_token=token, user=user)
+
+
+# ============================================================
+# Demo — signs in to the shared read-only sample account.
+# No password or captcha: there is nothing private to protect.
+# ============================================================
+
+@router.post("/demo", response_model=TokenResponse)
+def demo_login(request: Request, db: Session = Depends(get_db)):
+    ip = rate_limit.client_ip(request)
+    if not rate_limit.acquire(Limit(f"demo:ip:{ip}", 30)):
+        raise rate_limit.too_many_requests()
+
+    user = ensure_demo_user(db)
     token = create_user_token(user)
     return TokenResponse(access_token=token, user=user)
 

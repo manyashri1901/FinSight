@@ -8,6 +8,7 @@ export const TOKEN_KEY = "finsight_token";
 const PUBLIC_PATHS = [
   "/auth/login",
   "/auth/signup",
+  "/auth/demo",
   "/auth/forgot-password",
   "/auth/reset-password",
 ];

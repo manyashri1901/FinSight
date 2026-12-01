@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { useTransactions } from "@/hooks/use-transactions";
-import { formatCurrency } from "@/lib/currency";
+import { formatSignedCurrency } from "@/lib/currency";
+import { formatDay } from "@/lib/dates";
+import Alert from "@/components/shared/alert";
 import Modal from "@/components/shared/modal";
 import TransactionForm from "@/components/dashboard/transaction-form";
 import type { Transaction, TransactionCreatePayload } from "@/types/transaction";
 
-export default function RecentTransactions() {
+export default function RecentTransactions({ readOnly = false }: { readOnly?: boolean }) {
   const {
     transactions,
     isLoading,
@@ -67,89 +69,80 @@ export default function RecentTransactions() {
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-6 shadow-2xl shadow-emerald-500/10">
-      <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-slate-100">
-          Transactions
-        </h2>
+    <div className="card">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">Transactions</h2>
 
-        <button
-          onClick={openCreate}
-          className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-medium text-[#04120c] shadow-lg shadow-emerald-500/30 transition-all hover:bg-emerald-600 hover:shadow-emerald-500/40"
-        >
-          + Add Transaction
-        </button>
+        {!readOnly && (
+          <button onClick={openCreate} className="btn btn-primary">
+            Add transaction
+          </button>
+        )}
       </div>
 
-      {isLoading && (
-        <p className="text-sm text-slate-400">Loading transactions...</p>
-      )}
+      <div className="mt-4">
+        {isLoading && (
+          <p className="text-sm text-muted-foreground">Loading transactions…</p>
+        )}
 
-      {!isLoading && error && (
-        <p className="text-sm text-red-400">{error}</p>
-      )}
+        {!isLoading && error && <Alert>{error}</Alert>}
 
-      {rowError && (
-        <p className="mb-3 text-sm text-red-400">{rowError}</p>
-      )}
+        {rowError && <Alert>{rowError}</Alert>}
 
-      {!isLoading && !error && sorted.length === 0 && (
-        <p className="text-sm text-slate-400">No transactions yet.</p>
-      )}
+        {!isLoading && !error && sorted.length === 0 && (
+          <p className="text-sm text-muted-foreground">No transactions yet.</p>
+        )}
 
-      {!isLoading && !error && sorted.length > 0 && (
-        <div className="max-h-96 space-y-4 overflow-y-auto pr-1">
-          {sorted.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between border-b border-white/10 pb-3 last:border-b-0"
-            >
-              <div>
-                <p className="font-medium text-slate-200">
-                  {item.title}
-                </p>
+        {!isLoading && !error && sorted.length > 0 && (
+          <ul className="max-h-96 overflow-y-auto pr-2">
+            {sorted.map((item) => {
+              const isIncome = item.type === "income";
+              return (
+                <li
+                  key={item.id}
+                  // "relative" keeps the sr-only label inside the scrolling list
+                  className="relative flex items-center justify-between gap-3 border-b border-border py-3 last:border-b-0"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{item.title}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.category} · {formatDay(item.transaction_date)}
+                    </p>
+                  </div>
 
-                <p className="text-sm text-slate-400">
-                  {item.category} · {item.transaction_date}
-                </p>
-              </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <p
+                      className={`text-sm font-medium tabular-nums ${
+                        isIncome ? "text-income" : "text-expense-text"
+                      }`}
+                    >
+                      <span className="sr-only">{isIncome ? "Income " : "Expense "}</span>
+                      {formatSignedCurrency(
+                        isIncome ? Number(item.amount) : -Number(item.amount)
+                      )}
+                    </p>
 
-              <div className="flex items-center gap-4">
-                <div className="text-right">
-                  <p
-                    className={
-                      item.type === "income"
-                        ? "text-green-400"
-                        : "text-red-400"
-                    }
-                  >
-                    {item.type === "income" ? "INCOME" : "EXPENSE"}
-                  </p>
-
-                  <p className="text-slate-100">{formatCurrency(Number(item.amount))}</p>
-                </div>
-
-                <div className="flex flex-col items-end gap-1 text-sm">
-                  <button
-                    onClick={() => openEdit(item)}
-                    className="text-emerald-400 hover:text-emerald-300 hover:underline"
-                  >
-                    Edit
-                  </button>
-
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    disabled={deletingId === item.id}
-                    className="text-red-400 hover:text-red-300 hover:underline disabled:opacity-50"
-                  >
-                    {deletingId === item.id ? "Deleting..." : "Delete"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+                    {!readOnly && (
+                      <div className="flex flex-col items-end gap-1 text-xs">
+                        <button onClick={() => openEdit(item)} className="link">
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item.id)}
+                          disabled={deletingId === item.id}
+                          className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
+                        >
+                          {deletingId === item.id ? "Deleting…" : "Delete"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
 
       <Modal isOpen={modalOpen} onClose={closeModal}>
         <TransactionForm

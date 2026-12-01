@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardHeader from "./dashboard-header";
@@ -23,46 +24,39 @@ export default function DashboardPage() {
 
   if (isLoading || !isAuthenticated) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
-        <p className="text-slate-400">Loading dashboard...</p>
+      <main className="flex min-h-screen items-center justify-center">
+        <p className="text-muted-foreground">Loading dashboard…</p>
       </main>
     );
   }
 
+  const isDemo = Boolean(user?.is_demo);
+
   return (
-    <main className="min-h-screen p-6">
-
-      <div className="max-w-7xl mx-auto space-y-8">
-
-
-        {/* Dashboard Top Header */}
+    <main className="min-h-screen px-4 py-5 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-4">
         <DashboardHeader userName={user?.username} />
 
+        {isDemo && (
+          <p className="card-highlight py-3 text-sm">
+            Demo account with sample data. It&apos;s read-only.{" "}
+            <Link href="/signup" className="link">
+              Create your own account
+            </Link>
+          </p>
+        )}
 
-        {/* Main Financial Overview */}
         <OverviewCards />
 
-
-        {/* Portfolio + Market */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          <PortfolioSummary />
-
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <MarketOverview />
-
+          <PortfolioSummary />
         </div>
 
-
-        {/* Insights Section */}
         <FinancialInsights />
 
-
-        {/* Transactions */}
-        <RecentTransactions />
-
-
+        <RecentTransactions readOnly={isDemo} />
       </div>
-
     </main>
   );
 }

@@ -4,6 +4,8 @@ export interface User {
   email: string;
   is_active: boolean;
   is_verified: boolean;
+  /** The shared, read-only sample account */
+  is_demo: boolean;
   currency: string;
   timezone: string;
   created_at: string;

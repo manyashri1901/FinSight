@@ -1,15 +1,16 @@
 "use client";
 
 import {
-  AreaChart,
-  Area,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { formatCurrency } from "@/lib/currency";
+import { formatAxisCurrency, formatCurrency } from "@/lib/currency";
+import { CHART_AXIS, CHART_COLORS, CHART_GRID, CHART_TOOLTIP } from "@/constants/charts";
 
 interface BalanceData {
   month: string;
@@ -20,101 +21,33 @@ interface PortfolioChartProps {
   data: BalanceData[];
 }
 
-export default function PortfolioChart({
-  data,
-}: PortfolioChartProps) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="flex h-[300px] items-center justify-center text-slate-400">
-        No data available
-      </div>
-    );
-  }
-
+export default function PortfolioChart({ data }: PortfolioChartProps) {
   return (
-    <div className="h-[300px] w-full">
+    <div className="h-75 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart
-          data={data}
-          margin={{
-            top: 10,
-            right: 30,
-            left: 0,
-            bottom: 0,
-          }}
-        >
-          <defs>
-            <linearGradient
-              id="portfolioGradient"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="1"
-            >
-              <stop
-                offset="5%"
-                stopColor="#10b981"
-                stopOpacity={0.35}
-              />
-              <stop
-                offset="95%"
-                stopColor="#10b981"
-                stopOpacity={0}
-              />
-            </linearGradient>
-          </defs>
-
-          <CartesianGrid
-            strokeDasharray="3 3"
-            vertical={false}
-            stroke="rgba(255,255,255,0.1)"
-          />
-
+        <LineChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+          <CartesianGrid {...CHART_GRID} />
           <XAxis
+            {...CHART_AXIS}
+            width={undefined}
             dataKey="month"
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-            tick={{ fill: "#94a3b8" }}
+            padding={{ left: 12, right: 12 }}
           />
-
-          <YAxis
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-            tick={{ fill: "#94a3b8" }}
-            tickFormatter={(value) =>
-              `₹${value / 1000}k`
-            }
-          />
-
+          <YAxis {...CHART_AXIS} tickFormatter={formatAxisCurrency} />
           <Tooltip
-            formatter={(value) => [
-              formatCurrency(Number(value)),
-              "Balance",
-            ]}
-            contentStyle={{
-              backgroundColor: "rgba(13, 13, 18, 0.9)",
-              backdropFilter: "blur(12px)",
-              borderRadius: "12px",
-              border: "1px solid rgba(255,255,255,0.1)",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
-            }}
-            labelStyle={{ color: "#f1f5f9" }}
-            itemStyle={{ color: "#cbd5e1" }}
+            {...CHART_TOOLTIP}
+            formatter={(value) => [formatCurrency(Number(value)), "Balance"]}
           />
-
-          <Area
-            type="monotone"
+          <Line
+            type="linear"
             dataKey="balance"
-            stroke="#10b981"
-            strokeWidth={3}
-            fill="url(#portfolioGradient)"
-            fillOpacity={1}
-            dot={{ r: 4, fill: "#10b981", strokeWidth: 0 }}
+            stroke={CHART_COLORS.balance}
+            strokeWidth={2}
+            dot={{ r: 4, fill: CHART_COLORS.balance, stroke: CHART_COLORS.card, strokeWidth: 2 }}
             activeDot={{ r: 6 }}
+            isAnimationActive={false}
           />
-        </AreaChart>
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );

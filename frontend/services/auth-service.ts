@@ -17,6 +17,8 @@ export const authService = {
   login: (payload: LoginPayload) =>
     api.post<TokenResponse>("/auth/login", payload),
 
+  demo: () => api.post<TokenResponse>("/auth/demo"),
+
   me: () => api.get<User>("/auth/me"),
 
   forgotPassword: (payload: ForgotPasswordPayload) =>

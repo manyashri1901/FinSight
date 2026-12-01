@@ -9,6 +9,7 @@ export function useAuth() {
   const error = useAuthStore((s) => s.error);
   const login = useAuthStore((s) => s.login);
   const signup = useAuthStore((s) => s.signup);
+  const startDemo = useAuthStore((s) => s.startDemo);
   const logout = useAuthStore((s) => s.logout);
   const hydrate = useAuthStore((s) => s.hydrate);
 
@@ -26,6 +27,7 @@ export function useAuth() {
     isAuthenticated: status === "authenticated",
     login,
     signup,
+    startDemo,
     logout,
   };
 }

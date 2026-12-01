@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Alert from "@/components/shared/alert";
 import type { Transaction, TransactionCreatePayload, TransactionType } from "@/types/transaction";
 
 interface TransactionFormProps {
@@ -65,101 +66,90 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h2 className="text-lg font-semibold text-slate-100">
-        {initial ? "Edit Transaction" : "Add Transaction"}
+      <h2 className="pr-10 text-base font-semibold">
+        {initial ? "Edit transaction" : "Add transaction"}
       </h2>
 
-      {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-sm text-red-400">
-          {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
 
-      <div>
-        <label className="block text-sm font-medium text-slate-300">Title</label>
+      <label className="field-label">
+        Title
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
-          className="mt-1 w-full rounded-lg border border-white/10 bg-white/6 p-2 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+          className="field"
         />
-      </div>
+      </label>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-sm font-medium text-slate-300">Amount</label>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="field-label">
+          Amount (₹)
           <input
             type="number"
+            inputMode="decimal"
             step="0.01"
             min="0.01"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             required
-            className="mt-1 w-full rounded-lg border border-white/10 bg-white/6 p-2 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+            className="field"
           />
-        </div>
+        </label>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-300">Type</label>
+        <label className="field-label">
+          Type
           <select
             value={type}
             onChange={(e) => setType(e.target.value as TransactionType)}
-            className="mt-1 w-full rounded-lg border border-white/10 bg-white/6 p-2 text-slate-100 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+            className="field"
           >
-            <option value="expense" className="bg-[#0d0d12] text-slate-100">Expense</option>
-            <option value="income" className="bg-[#0d0d12] text-slate-100">Income</option>
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
           </select>
-        </div>
+        </label>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-sm font-medium text-slate-300">Category</label>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="field-label">
+          Category
           <input
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             required
-            className="mt-1 w-full rounded-lg border border-white/10 bg-white/6 p-2 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+            className="field"
           />
-        </div>
+        </label>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-300">Date</label>
+        <label className="field-label">
+          Date
           <input
             type="date"
             value={transactionDate}
             onChange={(e) => setTransactionDate(e.target.value)}
             required
-            className="mt-1 w-full rounded-lg border border-white/10 bg-white/6 p-2 text-slate-100 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors scheme-dark"
+            className="field"
           />
-        </div>
+        </label>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-slate-300">Description (optional)</label>
+      <label className="field-label">
+        Description (optional)
         <textarea
           value={description ?? ""}
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
-          className="mt-1 w-full rounded-lg border border-white/10 bg-white/6 p-2 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+          className="field"
         />
-      </div>
+      </label>
 
       <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300 transition-colors hover:bg-white/5"
-        >
+        <button type="button" onClick={onCancel} className="btn btn-secondary">
           Cancel
         </button>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm text-[#04120c] shadow-lg shadow-emerald-500/30 transition-all hover:bg-emerald-600 hover:shadow-emerald-500/40 disabled:opacity-60 disabled:shadow-none"
-        >
-          {submitting ? "Saving..." : initial ? "Save Changes" : "Add Transaction"}
+        <button type="submit" disabled={submitting} className="btn btn-primary">
+          {submitting ? "Saving…" : initial ? "Save changes" : "Add transaction"}
         </button>
       </div>
     </form>

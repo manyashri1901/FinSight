@@ -1,24 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import AuthShell from "@/components/auth/auth-shell";
+import PasswordField from "@/components/auth/password-field";
 import TurnstileWidget from "@/components/auth/turnstile-widget";
+import Alert from "@/components/shared/alert";
 
 export default function SignupPage() {
   const router = useRouter();
-  const { signup, isAuthenticated } = useAuth();
+  const nameId = useId();
+  const emailId = useId();
+  const { signup, user, isAuthenticated } = useAuth();
+  // Someone trying the demo can still create a real account
+  const signedIn = isAuthenticated && !user?.is_demo;
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (signedIn) {
       router.replace("/dashboard");
     }
-  }, [isAuthenticated, router]);
+  }, [signedIn, router]);
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
 
   const [username, setUsername] = useState("");
@@ -54,208 +58,79 @@ export default function SignupPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-
-      <section className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-2xl shadow-emerald-500/10 p-8">
-
-
-        <h1 className="text-3xl font-bold text-slate-100 text-center">
-          Create Your FinSight Account
-        </h1>
-
-
-        <p className="text-slate-400 text-center mt-2">
-          Start managing your financial future
-        </p>
-
-
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-
-          {error && (
-            <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-sm text-red-400 text-center">
-              {error}
-            </div>
-          )}
-
-          {/* Full Name */}
-
-          <div>
-
-            <label className="block text-sm font-medium text-slate-300">
-              Full Name
-            </label>
-
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter your name"
-              required
-              minLength={3}
-              maxLength={50}
-              className="mt-2 w-full rounded-lg border border-white/10 bg-white/6 p-3 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
-            />
-
-          </div>
-
-
-
-          {/* Email */}
-
-          <div>
-
-            <label className="block text-sm font-medium text-slate-300">
-              Email
-            </label>
-
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
-              required
-              className="mt-2 w-full rounded-lg border border-white/10 bg-white/6 p-3 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
-            />
-
-          </div>
-
-
-
-
-          {/* Password */}
-
-          <div>
-
-            <label className="block text-sm font-medium text-slate-300">
-              Password
-            </label>
-
-
-            <div className="relative">
-
-              <input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create password"
-                required
-                minLength={8}
-                className="mt-2 w-full rounded-lg border border-white/10 bg-white/6 p-3 pr-12 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
-              />
-
-
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-5 text-slate-400 hover:text-slate-200 transition-colors"
-              >
-
-                {showPassword ? (
-                  <EyeOff size={20}/>
-                ) : (
-                  <Eye size={20}/>
-                )}
-
-              </button>
-
-
-            </div>
-
-
-          </div>
-
-
-
-
-
-          {/* Confirm Password */}
-
-          <div>
-
-            <label className="block text-sm font-medium text-slate-300">
-              Confirm Password
-            </label>
-
-
-            <div className="relative">
-
-
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm password"
-                required
-                className="mt-2 w-full rounded-lg border border-white/10 bg-white/6 p-3 pr-12 text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
-              />
-
-
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-5 text-slate-400 hover:text-slate-200 transition-colors"
-              >
-
-                {showConfirmPassword ? (
-                  <EyeOff size={20}/>
-                ) : (
-                  <Eye size={20}/>
-                )}
-
-              </button>
-
-
-            </div>
-
-
-          </div>
-
-
-          {/* Turnstile verification */}
-          <div>
-            <TurnstileWidget
-              onVerify={setTurnstileToken}
-              onExpire={() => setTurnstileToken("")}
-            />
-          </div>
-
-
-          <button
-            type="submit"
-            disabled={loading || !turnstileToken}
-            className="w-full bg-emerald-500 text-[#04120c] py-3 rounded-lg shadow-lg shadow-emerald-500/30 transition-all hover:bg-emerald-600 hover:shadow-emerald-500/40 disabled:opacity-60 disabled:shadow-none"
-          >
-            {loading ? "Creating account..." : "Create Account"}
-          </button>
-
-
-
-        </form>
-
-
-
-
-
-        <p className="text-center text-sm text-slate-400 mt-6">
-
-          Already have an account?{" "}
-
-          <Link
-            href="/login"
-            className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors"
-          >
-            Login
-          </Link>
-
-
-        </p>
-
-
-
-      </section>
-
-
-    </main>
+    <AuthShell title="Create account">
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        {error && <Alert>{error}</Alert>}
+
+        <div>
+          <label htmlFor={nameId} className="field-label">
+            Name
+          </label>
+          <input
+            id={nameId}
+            type="text"
+            autoComplete="name"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            minLength={3}
+            maxLength={50}
+            className="field"
+          />
+        </div>
+
+        <div>
+          <label htmlFor={emailId} className="field-label">
+            Email
+          </label>
+          <input
+            id={emailId}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="field"
+          />
+        </div>
+
+        <PasswordField
+          label="Password (at least 8 characters)"
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+          required
+          minLength={8}
+        />
+
+        <PasswordField
+          label="Confirm password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={setConfirmPassword}
+          required
+        />
+
+        <TurnstileWidget
+          onVerify={setTurnstileToken}
+          onExpire={() => setTurnstileToken("")}
+        />
+
+        <button
+          type="submit"
+          disabled={loading || !turnstileToken}
+          className="btn btn-primary w-full"
+        >
+          {loading ? "Creating account…" : "Create account"}
+        </button>
+      </form>
+
+      <p className="mt-5 text-sm text-muted-foreground">
+        Already have an account?{" "}
+        <Link href="/login" className="link">
+          Log in
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

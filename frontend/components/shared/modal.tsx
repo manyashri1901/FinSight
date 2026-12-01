@@ -1,6 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 
 interface ModalProps {
   isOpen: boolean;
@@ -16,21 +17,23 @@ export default function Modal({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-
-      <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-[#0d0d12]/95 backdrop-blur-xl p-6 shadow-2xl shadow-emerald-500/10">
-
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-card p-5"
+      >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-3 text-slate-400 hover:text-slate-200 transition-colors"
+          aria-label="Close"
+          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
         >
-          ✕
+          <X size={18} aria-hidden />
         </button>
 
         {children}
-
       </div>
-
     </div>,
     document.body
   );

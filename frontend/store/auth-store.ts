@@ -20,6 +20,7 @@ interface AuthState {
   hydrate: () => Promise<void>;
   login: (payload: LoginPayload) => Promise<void>;
   signup: (payload: SignupPayload) => Promise<void>;
+  startDemo: () => Promise<void>;
   logout: () => void;
 }
 
@@ -76,6 +77,8 @@ export const useAuthStore = create<AuthState>((set) => {
     login: (payload) => startSession(() => authService.login(payload)),
 
     signup: (payload) => startSession(() => authService.signup(payload)),
+
+    startDemo: () => startSession(() => authService.demo()),
 
     logout: () => {
       clearToken();

@@ -1,43 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = Inter({
+  variable: "--font-inter",
+  // latin-ext includes the rupee sign
+  subsets: ["latin", "latin-ext"],
 });
-
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 
 export const metadata: Metadata = {
-  title: "FinSight",
-  description: "Personal Finance Intelligence Platform",
+  title: {
+    default: "FinSight: income and expense tracker",
+    template: "%s | FinSight",
+  },
+  description:
+    "Track income and expenses, and see where your money goes each month.",
 };
-
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
   return (
-    <html lang="en">
-
-      <body
-        className={`${geistSans.variable} ${geistMono.variable}`}
-      >
-
-        {children}
-
-      </body>
-
+    <html lang="en" className={inter.variable}>
+      <body>{children}</body>
     </html>
   );
 }

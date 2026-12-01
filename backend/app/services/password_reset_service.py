@@ -21,7 +21,7 @@ def _generate_code() -> str:
 
 def request_password_reset(db: Session, email: str) -> None:
     user = db.query(User).filter(User.email == email).first()
-    if user is None:
+    if user is None or user.is_demo:
         # Deliberately silent — the route always returns a generic
         # message so this endpoint can't be used to enumerate accounts.
         return
@@ -53,7 +53,7 @@ def request_password_reset(db: Session, email: str) -> None:
 def reset_password(db: Session, email: str, code: str, new_password: str) -> None:
     # Lock the user row so two simultaneous resets can't both succeed
     user = db.query(User).filter(User.email == email).with_for_update().first()
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.is_demo:
         raise ValueError("Invalid or expired code")
 
     now = datetime.now(timezone.utc)
