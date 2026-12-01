@@ -1,9 +1,8 @@
 """
-Authentication routes: signup, login, and current-user profile.
+Authentication routes: signup, login, current-user profile, password reset.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -31,10 +30,13 @@ from app.services.password_reset_service import (
 )
 from app.utils.dependencies import get_current_user
 from app.utils.turnstile import verify_turnstile_token
-from app.utils.rate_limit import is_rate_limited
+from app.utils import rate_limit
+from app.utils.rate_limit import Limit
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+ONE_HOUR = 60 * 60
 
 
 # ============================================================
@@ -46,7 +48,11 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def signup(user_in: UserCreate, db: Session = Depends(get_db)):
+def signup(user_in: UserCreate, request: Request, db: Session = Depends(get_db)):
+    ip = rate_limit.client_ip(request)
+    if not rate_limit.acquire(Limit(f"signup:ip:{ip}", 10, ONE_HOUR)):
+        raise rate_limit.too_many_requests()
+
     if not verify_turnstile_token(user_in.turnstile_token):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -66,11 +72,28 @@ def signup(user_in: UserCreate, db: Session = Depends(get_db)):
 
 
 # ============================================================
-# Login (JSON — used by the frontend)
+# Login
 # ============================================================
 
 @router.post("/login", response_model=TokenResponse)
-def login(credentials: UserLogin, db: Session = Depends(get_db)):
+def login(
+    credentials: UserLogin,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    ip = rate_limit.client_ip(request)
+    email = credentials.email.lower()
+
+    # Only failures count: a successful login gives its attempt back.
+    # The tightest limit is per (IP, account), so one person guessing can't
+    # easily lock the real owner out from somewhere else.
+    pair = Limit(f"login:pair:{ip}:{email}", 5)
+    by_account = Limit(f"login:email:{email}", 20)
+    by_ip = Limit(f"login:ip:{ip}", 30)
+
+    if not rate_limit.acquire(pair, by_account, by_ip):
+        raise rate_limit.too_many_requests()
+
     if not verify_turnstile_token(credentials.turnstile_token):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -85,29 +108,8 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
             detail=str(e),
         )
 
-    token = create_user_token(user)
-    return TokenResponse(access_token=token, user=user)
-
-
-# ============================================================
-# OAuth2-compatible token endpoint (for Swagger's Authorize button —
-# not part of the public captcha-gated login flow)
-# ============================================================
-
-@router.post("/token", response_model=TokenResponse)
-def login_for_swagger(
-    form_data: OAuth2PasswordRequestForm = Depends(),
-    db: Session = Depends(get_db),
-):
-    # Swagger sends the email in the "username" field
-    credentials = UserLogin(email=form_data.username, password=form_data.password)
-    try:
-        user = authenticate_user(db, credentials)
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
-        )
+    rate_limit.clear(pair.key)
+    rate_limit.refund(by_account, by_ip)
 
     token = create_user_token(user)
     return TokenResponse(access_token=token, user=user)
@@ -136,13 +138,14 @@ def forgot_password(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    ip = request.client.host if request.client else "unknown"
+    ip = rate_limit.client_ip(request)
 
-    limited = is_rate_limited(
-        f"forgot-password:email:{payload.email.lower()}", max_attempts=3
-    ) or is_rate_limited(f"forgot-password:ip:{ip}", max_attempts=10)
+    allowed = rate_limit.acquire(
+        Limit(f"forgot-password:email:{payload.email.lower()}", 3),
+        Limit(f"forgot-password:ip:{ip}", 10),
+    )
 
-    if not limited:
+    if allowed:
         request_password_reset(db, payload.email)
 
     # Same response whether the email exists, was rate-limited, or not.
@@ -159,15 +162,16 @@ def reset_password_route(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    ip = request.client.host if request.client else "unknown"
+    ip = rate_limit.client_ip(request)
+    email = payload.email.lower()
 
-    if is_rate_limited(
-        f"reset-password:email:{payload.email.lower()}", max_attempts=10
-    ) or is_rate_limited(f"reset-password:ip:{ip}", max_attempts=20):
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many attempts. Please try again later.",
-        )
+    if not rate_limit.acquire(
+        Limit(f"reset-password:pair:{ip}:{email}", 5),
+        # Caps code guessing across many IPs (6-digit code, 10 minute life)
+        Limit(f"reset-password:email:{email}", 20),
+        Limit(f"reset-password:ip:{ip}", 20),
+    ):
+        raise rate_limit.too_many_requests()
 
     try:
         reset_password_service(db, payload.email, payload.code, payload.new_password)

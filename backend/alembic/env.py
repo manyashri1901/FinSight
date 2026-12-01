@@ -20,7 +20,9 @@ target_metadata = Base.metadata
 config = context.config
 
 # Force Alembic to use the SAME database URL as the app (.env)
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+# (% must be doubled because the ini parser treats it as interpolation, and
+# URL-encoded passwords contain it)
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

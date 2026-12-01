@@ -1,7 +1,22 @@
 const rawBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
 
-const TOKEN_KEY = "finsight_token";
+export const TOKEN_KEY = "finsight_token";
+
+// Endpoints that create a session or work without one. They never send the
+// stored token, and a 401 from them doesn't mean the current session ended.
+const PUBLIC_PATHS = [
+  "/auth/login",
+  "/auth/signup",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+];
+
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -30,7 +45,7 @@ async function request<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getToken();
+  const token = PUBLIC_PATHS.includes(path) ? null : getToken();
 
   const headers: HeadersInit = {
     "Content-Type": "application/json",
@@ -50,6 +65,11 @@ async function request<T>(
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
+    // Ignore late 401s that belong to a token we've already replaced
+    if (res.status === 401 && token && getToken() === token) {
+      onUnauthorized?.();
+    }
+
     const message =
       (data && (data.detail || data.message)) ||
       `Request failed with status ${res.status}`;

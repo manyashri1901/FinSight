@@ -14,10 +14,16 @@ services:
           property: connectionString
       - key: JWT_SECRET_KEY
         generateValue: true
+      # Exact frontend origin(s), comma-separated. "*" is rejected at startup.
       - key: ALLOWED_ORIGINS
-        value: "*"
+        sync: false
+      # Real Cloudflare Turnstile secret. Test keys are rejected on Render.
       - key: TURNSTILE_SECRET_KEY
-        value: 1x0000000000000000000000000000000AA
+        sync: false
+      # Proxies between the internet and the app; used to find the caller's IP
+      # for rate limiting.
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
       - key: RESEND_API_KEY
         sync: false
 
@@ -36,7 +42,7 @@ services:
           name: finsight-backend
           property: host
       - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
-        value: 1x00000000000000000000AA
+        sync: false
 
 databases:
   - name: finsight-db

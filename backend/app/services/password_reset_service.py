@@ -28,6 +28,9 @@ def request_password_reset(db: Session, email: str) -> None:
 
     code = _generate_code()
 
+    # Only the newest code is ever valid
+    _invalidate_codes(db, user.id)
+
     reset_code = PasswordResetCode(
         user_id=user.id,
         code_hash=get_password_hash(code),
@@ -48,8 +51,9 @@ def request_password_reset(db: Session, email: str) -> None:
 
 
 def reset_password(db: Session, email: str, code: str, new_password: str) -> None:
-    user = db.query(User).filter(User.email == email).first()
-    if user is None:
+    # Lock the user row so two simultaneous resets can't both succeed
+    user = db.query(User).filter(User.email == email).with_for_update().first()
+    if user is None or not user.is_active:
         raise ValueError("Invalid or expired code")
 
     now = datetime.now(timezone.utc)
@@ -73,6 +77,15 @@ def reset_password(db: Session, email: str, code: str, new_password: str) -> Non
     if matched is None:
         raise ValueError("Invalid or expired code")
 
-    matched.used = True
+    _invalidate_codes(db, user.id)
     user.hashed_password = get_password_hash(new_password)
+    # Sign out every existing session
+    user.token_version += 1
     db.commit()
+
+
+def _invalidate_codes(db: Session, user_id: int) -> None:
+    db.query(PasswordResetCode).filter(
+        PasswordResetCode.user_id == user_id,
+        PasswordResetCode.used.is_(False),
+    ).update({PasswordResetCode.used: True}, synchronize_session=False)

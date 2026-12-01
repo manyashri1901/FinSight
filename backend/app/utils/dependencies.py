@@ -1,9 +1,9 @@
 """
-Reusable FastAPI dependencies — currently: get_current_user.
+Reusable FastAPI dependencies, currently: get_current_user.
 """
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -11,12 +11,12 @@ from app.models.user_model import User
 from app.utils.security import decode_access_token
 
 
-# Points at the login endpoint we'll build next
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+# Swagger's "Authorize" button accepts a token obtained from /auth/login
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     credentials_error = HTTPException(
@@ -25,16 +25,24 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    payload = decode_access_token(token)
+    if credentials is None:
+        raise credentials_error
+
+    payload = decode_access_token(credentials.credentials)
     if payload is None:
         raise credentials_error
 
-    user_id = payload.get("sub")
-    if user_id is None:
+    try:
+        user_id = int(payload["sub"])
+    except (KeyError, TypeError, ValueError):
         raise credentials_error
 
-    user = db.query(User).filter(User.id == int(user_id)).first()
-    if user is None:
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None or not user.is_active:
+        raise credentials_error
+
+    # Tokens issued before the last password reset carry an older version
+    if payload.get("ver") != user.token_version:
         raise credentials_error
 
     return user

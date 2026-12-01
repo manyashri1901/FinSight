@@ -44,4 +44,6 @@ def authenticate_user(db: Session, credentials: UserLogin) -> User:
 
 def create_user_token(user: User) -> str:
     # 'sub' must be a string per the JWT spec
-    return create_access_token(data={"sub": str(user.id)})
+    return create_access_token(
+        data={"sub": str(user.id), "ver": user.token_version}
+    )

@@ -5,13 +5,13 @@ Security utilities: password hashing (bcrypt) and JWT tokens.
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from jose import jwt, JWTError
+import jwt
 
 from app.config import settings
 
 
 # ============================================================
-# Password Hashing (bcrypt directly — no passlib)
+# Password Hashing (bcrypt)
 # ============================================================
 
 def get_password_hash(password: str) -> str:
@@ -50,6 +50,7 @@ def decode_access_token(token: str) -> dict | None:
             token,
             settings.JWT_SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
+            options={"require": ["exp", "sub"]},
         )
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
