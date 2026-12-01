@@ -6,6 +6,15 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
+/**
+ * A date as "YYYY-MM-DD" in the user's own time zone. Not toISOString(), which
+ * gives the UTC date: in India that is yesterday until 5:30 am.
+ */
+export function toLocalDateString(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 /** "2026-11" -> "November 2026" */
 export function formatMonthName(month: string): string {
   const [year, number] = month.split("-");

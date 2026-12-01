@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { formatDay } from "@/lib/dates";
+import { formatDay, toLocalDateString } from "@/lib/dates";
 import DashboardHeader from "./dashboard-header";
 import OverviewCards from "./overview-cards";
 import FinancialInsights from "./financial-insights";
@@ -15,12 +15,6 @@ import RecentTransactions from "./recent-transactions";
 
 // Keeps a section's heading clear of the sticky header after a jump
 const SECTION = "scroll-mt-18";
-
-function today(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -63,7 +57,7 @@ export default function DashboardPage() {
         <div className="mx-auto max-w-6xl space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h1 className="text-xl font-semibold">Dashboard</h1>
-            <p className="text-sm text-muted-foreground">{formatDay(today())}</p>
+            <p className="text-sm text-muted-foreground">{formatDay(toLocalDateString())}</p>
           </div>
 
           {isDemo && (

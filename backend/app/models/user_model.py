@@ -33,7 +33,7 @@ class User(Base):
         Integer, default=0, server_default="0", nullable=False
     )
 
-    currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="INR", nullable=False)
 
     timezone: Mapped[str] = mapped_column(String(50), default="UTC", nullable=False)
 

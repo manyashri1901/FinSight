@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Alert from "@/components/shared/alert";
 import { CATEGORIES } from "@/constants/categories";
+import { toLocalDateString } from "@/lib/dates";
 import type { Transaction, TransactionCreatePayload, TransactionType } from "@/types/transaction";
 
 interface TransactionFormProps {
@@ -17,7 +18,7 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
   const [category, setCategory] = useState(initial?.category ?? "");
   const [type, setType] = useState<TransactionType>(initial?.type ?? "expense");
   const [transactionDate, setTransactionDate] = useState(
-    initial?.transaction_date ?? new Date().toISOString().slice(0, 10)
+    initial?.transaction_date ?? toLocalDateString()
   );
   const [description, setDescription] = useState(initial?.description ?? "");
   const [error, setError] = useState("");
