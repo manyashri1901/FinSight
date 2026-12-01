@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import FieldError from "@/components/shared/field-error";
 
 type PasswordFieldProps = Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -10,10 +11,12 @@ type PasswordFieldProps = Omit<
   label: string;
   value: string;
   onChange: (value: string) => void;
+  error?: string;
 };
 
-export default function PasswordField({ label, onChange, ...props }: PasswordFieldProps) {
+export default function PasswordField({ label, onChange, error, ...props }: PasswordFieldProps) {
   const id = useId();
+  const errorId = `${id}-error`;
   const [visible, setVisible] = useState(false);
 
   return (
@@ -26,6 +29,8 @@ export default function PasswordField({ label, onChange, ...props }: PasswordFie
           {...props}
           id={id}
           type={visible ? "text" : "password"}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           onChange={(e) => onChange(e.target.value)}
           className="field pr-11"
         />
@@ -38,6 +43,7 @@ export default function PasswordField({ label, onChange, ...props }: PasswordFie
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
+      <FieldError id={errorId} message={error} />
     </div>
   );
 }

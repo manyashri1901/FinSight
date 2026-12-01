@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authService } from "@/services/auth-service";
-import { ApiError } from "@/services/api";
 import AuthShell from "@/components/auth/auth-shell";
 import PasswordField from "@/components/auth/password-field";
 import Alert from "@/components/shared/alert";
+import FieldError from "@/components/shared/field-error";
+import { useFieldErrors } from "@/hooks/use-field-errors";
+import { splitFormError } from "@/lib/validation-errors";
 
 type Step = "request" | "reset" | "done";
 
@@ -32,19 +34,25 @@ export default function ForgotPasswordPage() {
   const [info, setInfo] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const fields = useFieldErrors();
+
+  const showFailure = (err: unknown, shownFields: string[]) => {
+    const { fieldErrors, general } = splitFormError(err, shownFields);
+    fields.setErrors(fieldErrors);
+    setError(general);
+  };
 
   const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    fields.setErrors({});
     setLoading(true);
     try {
       const res = await authService.forgotPassword({ email });
       setInfo(res.message);
       setStep("reset");
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Something went wrong. Please try again."
-      );
+      showFailure(err, ["email"]);
     } finally {
       setLoading(false);
     }
@@ -53,19 +61,20 @@ export default function ForgotPasswordPage() {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    fields.setErrors({});
 
     if (!/^\d{6}$/.test(code)) {
-      setError("Enter the 6-digit code from your email.");
+      fields.setErrors({ code: "Enter the 6-digit code from your email." });
       return;
     }
 
     if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters.");
+      fields.setErrors({ new_password: "New password must be at least 8 characters." });
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+      fields.setErrors({ confirm: "Passwords do not match." });
       return;
     }
 
@@ -74,9 +83,8 @@ export default function ForgotPasswordPage() {
       await authService.resetPassword({ email, code, new_password: newPassword });
       setStep("done");
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Something went wrong. Please try again."
-      );
+      // The email was entered on the previous step, so it has no field here
+      showFailure(err, ["code", "new_password"]);
     } finally {
       setLoading(false);
     }
@@ -103,10 +111,15 @@ export default function ForgotPasswordPage() {
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                fields.clear("email");
+              }}
               required
               className="field"
+              {...fields.inputProps("email")}
             />
+            <FieldError {...fields.messageProps("email")} />
           </div>
 
           <button type="submit" disabled={loading} className="btn btn-primary w-full">
@@ -129,17 +142,26 @@ export default function ForgotPasswordPage() {
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                fields.clear("code");
+              }}
               required
               className="field tracking-widest"
+              {...fields.inputProps("code")}
             />
+            <FieldError {...fields.messageProps("code")} />
           </div>
 
           <PasswordField
             label="New password (at least 8 characters)"
             autoComplete="new-password"
             value={newPassword}
-            onChange={setNewPassword}
+            onChange={(value) => {
+              setNewPassword(value);
+              fields.clear("new_password");
+            }}
+            error={fields.messageProps("new_password").message}
             required
             minLength={8}
           />
@@ -148,7 +170,11 @@ export default function ForgotPasswordPage() {
             label="Confirm new password"
             autoComplete="new-password"
             value={confirmPassword}
-            onChange={setConfirmPassword}
+            onChange={(value) => {
+              setConfirmPassword(value);
+              fields.clear("confirm");
+            }}
+            error={fields.messageProps("confirm").message}
             required
           />
 
@@ -161,6 +187,7 @@ export default function ForgotPasswordPage() {
             onClick={() => {
               setStep("request");
               setError("");
+              fields.setErrors({});
             }}
             className="btn btn-secondary w-full"
           >

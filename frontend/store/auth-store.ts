@@ -42,7 +42,10 @@ export const useAuthStore = create<AuthState>((set) => {
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
-      set({ status: "unauthenticated", error: message });
+      // Field errors are shown by the form, next to the fields
+      const onFields =
+        err instanceof ApiError && Object.keys(err.fieldErrors).length > 0;
+      set({ status: "unauthenticated", error: onFields ? null : message });
       throw err;
     }
   }

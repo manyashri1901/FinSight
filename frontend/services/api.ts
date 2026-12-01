@@ -1,6 +1,8 @@
 const rawBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
 
+import { parseValidationDetail, type FieldErrors } from "@/lib/validation-errors";
+
 export const TOKEN_KEY = "finsight_token";
 
 // Endpoints that create a session or work without one. They never send the
@@ -21,11 +23,14 @@ export function setUnauthorizedHandler(handler: () => void): void {
 
 export class ApiError extends Error {
   status: number;
+  /** Per-field messages when the API rejected the input (422). */
+  fieldErrors: FieldErrors;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, fieldErrors: FieldErrors = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -71,11 +76,18 @@ async function request<T>(
       onUnauthorized?.();
     }
 
-    const message =
-      (data && (data.detail || data.message)) ||
-      `Request failed with status ${res.status}`;
+    const detail = data?.detail ?? data?.message;
+
+    const invalid = parseValidationDetail(detail);
+    if (invalid) {
+      throw new ApiError(invalid.message, res.status, invalid.fieldErrors);
+    }
+
+    // Only plain sentences are shown; any other shape gets a generic message
     throw new ApiError(
-      typeof message === "string" ? message : JSON.stringify(message),
+      typeof detail === "string" && detail
+        ? detail
+        : `Request failed with status ${res.status}`,
       res.status
     );
   }

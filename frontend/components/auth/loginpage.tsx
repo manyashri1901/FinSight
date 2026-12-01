@@ -8,6 +8,9 @@ import AuthShell from "@/components/auth/auth-shell";
 import PasswordField from "@/components/auth/password-field";
 import TurnstileWidget from "@/components/auth/turnstile-widget";
 import Alert from "@/components/shared/alert";
+import FieldError from "@/components/shared/field-error";
+import { useFieldErrors } from "@/hooks/use-field-errors";
+import { splitFormError } from "@/lib/validation-errors";
 import { PASSWORD_RESET_ENABLED } from "@/constants/app-config";
 
 export default function LoginPage() {
@@ -31,10 +34,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const fields = useFieldErrors();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    fields.setErrors({});
 
     if (!turnstileToken) {
       setError("Please complete the verification challenge.");
@@ -46,7 +51,9 @@ export default function LoginPage() {
       await login({ email, password, turnstile_token: turnstileToken });
       router.push("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      const { fieldErrors, general } = splitFormError(err, ["email", "password"]);
+      fields.setErrors(fieldErrors);
+      setError(general);
       setTurnstileToken("");
       setCaptchaAttempt((n) => n + 1);
     } finally {
@@ -68,17 +75,26 @@ export default function LoginPage() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              fields.clear("email");
+            }}
             required
             className="field"
+            {...fields.inputProps("email")}
           />
+          <FieldError {...fields.messageProps("email")} />
         </div>
 
         <PasswordField
           label="Password"
           autoComplete="current-password"
           value={password}
-          onChange={setPassword}
+          onChange={(value) => {
+            setPassword(value);
+            fields.clear("password");
+          }}
+          error={fields.messageProps("password").message}
           required
         />
 

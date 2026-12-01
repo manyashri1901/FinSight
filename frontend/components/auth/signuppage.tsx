@@ -8,6 +8,9 @@ import AuthShell from "@/components/auth/auth-shell";
 import PasswordField from "@/components/auth/password-field";
 import TurnstileWidget from "@/components/auth/turnstile-widget";
 import Alert from "@/components/shared/alert";
+import FieldError from "@/components/shared/field-error";
+import { useFieldErrors } from "@/hooks/use-field-errors";
+import { splitFormError } from "@/lib/validation-errors";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -33,13 +36,15 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const fields = useFieldErrors();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    fields.setErrors({});
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      fields.setErrors({ confirm: "Passwords do not match." });
       return;
     }
 
@@ -53,7 +58,9 @@ export default function SignupPage() {
       await signup({ username, email, password, turnstile_token: turnstileToken });
       router.push("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      const { fieldErrors, general } = splitFormError(err, ["username", "email", "password"]);
+      fields.setErrors(fieldErrors);
+      setError(general);
       setTurnstileToken("");
       setCaptchaAttempt((n) => n + 1);
     } finally {
@@ -75,12 +82,17 @@ export default function SignupPage() {
             type="text"
             autoComplete="name"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              fields.clear("username");
+            }}
             required
             minLength={3}
             maxLength={50}
             className="field"
+            {...fields.inputProps("username")}
           />
+          <FieldError {...fields.messageProps("username")} />
         </div>
 
         <div>
@@ -92,17 +104,26 @@ export default function SignupPage() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              fields.clear("email");
+            }}
             required
             className="field"
+            {...fields.inputProps("email")}
           />
+          <FieldError {...fields.messageProps("email")} />
         </div>
 
         <PasswordField
           label="Password (at least 8 characters)"
           autoComplete="new-password"
           value={password}
-          onChange={setPassword}
+          onChange={(value) => {
+            setPassword(value);
+            fields.clear("password");
+          }}
+          error={fields.messageProps("password").message}
           required
           minLength={8}
         />
@@ -111,7 +132,11 @@ export default function SignupPage() {
           label="Confirm password"
           autoComplete="new-password"
           value={confirmPassword}
-          onChange={setConfirmPassword}
+          onChange={(value) => {
+            setConfirmPassword(value);
+            fields.clear("confirm");
+          }}
+          error={fields.messageProps("confirm").message}
           required
         />
 
