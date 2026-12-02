@@ -1,0 +1,34 @@
+{
+  "hero-desktop": {
+    "width": 2560,
+    "height": 1600
+  },
+  "feature-insights": {
+    "width": 940,
+    "height": 780
+  },
+  "feature-categories": {
+    "width": 1914,
+    "height": 1498
+  },
+  "feature-charts": {
+    "width": 1914,
+    "height": 846
+  },
+  "hero-phone": {
+    "width": 780,
+    "height": 1688
+  },
+  "feature-insights-phone": {
+    "width": 712,
+    "height": 882
+  },
+  "feature-categories-phone": {
+    "width": 712,
+    "height": 1560
+  },
+  "feature-charts-phone": {
+    "width": 712,
+    "height": 1725
+  }
+}

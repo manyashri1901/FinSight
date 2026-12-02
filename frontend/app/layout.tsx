@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,22 @@ export const metadata: Metadata = {
   },
   description:
     "Track income and expenses, and see where your money goes each month.",
+  // iPhone "Add to Home Screen": open full-screen, with the app's own name
+  appleWebApp: {
+    capable: true,
+    title: "FinSight",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Lets the page extend under the notch and home indicator; the layout then
+  // keeps its content clear of them with env(safe-area-inset-*)
+  viewportFit: "cover",
+  themeColor: "#171721",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({

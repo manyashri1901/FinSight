@@ -1,40 +1,57 @@
 import { CHART_COLORS } from "@/constants/charts";
 import type { CategoryTotal } from "@/types/analytics";
 
-export interface CategorySlice {
+export interface CategoryRow {
   category: string;
   amount: number;
   /** Share of all spending, 0-100 */
   percent: number;
+  /** The slice colour: one of five, or grey for everything else */
   fill: string;
 }
 
 const OTHER = "Other";
 
 /**
- * The five largest categories get their own colour. Everything else, along
- * with anything actually named "Other", is combined into one grey slice.
+ * Every category with its share and its colour. The five largest get their own
+ * colour; the rest, and anything actually named "Other", are grey.
  */
-export function toCategorySlices(totals: CategoryTotal[]): CategorySlice[] {
+export function toCategoryRows(totals: CategoryTotal[]): CategoryRow[] {
   const sorted = totals
     .filter((t) => t.amount > 0)
     .sort((a, b) => b.amount - a.amount);
   const total = sorted.reduce((sum, t) => sum + t.amount, 0);
 
-  const named = sorted
+  const colored = sorted
     .filter((t) => t.category !== OTHER)
     .slice(0, CHART_COLORS.categories.length);
-  const rest = sorted.filter((t) => !named.includes(t));
-  const restAmount = rest.reduce((sum, t) => sum + t.amount, 0);
 
-  const slices = named.map((t, i) => ({
-    category: t.category,
-    amount: t.amount,
-    fill: CHART_COLORS.categories[i] as string,
-  }));
-  if (restAmount > 0) {
-    slices.push({ category: OTHER, amount: restAmount, fill: CHART_COLORS.other });
-  }
+  return sorted.map((t) => {
+    const index = colored.indexOf(t);
+    return {
+      category: t.category,
+      amount: t.amount,
+      percent: (t.amount / total) * 100,
+      fill: index >= 0 ? CHART_COLORS.categories[index] : CHART_COLORS.other,
+    };
+  });
+}
 
-  return slices.map((s) => ({ ...s, percent: (s.amount / total) * 100 }));
+/** The donut: the grey rows are combined into one "Other" slice. */
+export function toCategorySlices(totals: CategoryTotal[]): CategoryRow[] {
+  const rows = toCategoryRows(totals);
+  const named = rows.filter((r) => r.fill !== CHART_COLORS.other);
+  const rest = rows.filter((r) => r.fill === CHART_COLORS.other);
+
+  if (rest.length === 0) return named;
+
+  return [
+    ...named,
+    {
+      category: OTHER,
+      amount: rest.reduce((sum, r) => sum + r.amount, 0),
+      percent: rest.reduce((sum, r) => sum + r.percent, 0),
+      fill: CHART_COLORS.other,
+    },
+  ];
 }

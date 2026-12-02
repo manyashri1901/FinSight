@@ -4,14 +4,19 @@ import { useAnalytics } from "@/hooks/use-analytics";
 import { useTransactions } from "@/hooks/use-transactions";
 import { formatCurrency } from "@/lib/currency";
 import { formatMonthName } from "@/lib/dates";
+import { currentMonth } from "@/lib/transaction-filters";
 import Alert from "@/components/shared/alert";
 import type { MonthlySummary } from "@/types/analytics";
 import type { Transaction } from "@/types/transaction";
 
-// Insights describe the most recent months that have transactions, which may
-// not be the current calendar month, so every sentence names its month.
+// Insights describe the most recent months that have transactions. Every
+// sentence names its month, and a month that isn't over yet says "so far", so
+// a half-finished month is never compared with a complete one as if equal.
 
-function getSpendingChangeInsight(monthly: MonthlySummary[]): string {
+export function getSpendingChangeInsight(
+  monthly: MonthlySummary[],
+  thisMonth: string
+): string {
   if (monthly.length < 2) {
     return "Add transactions in more than one month to compare your spending.";
   }
@@ -20,6 +25,10 @@ function getSpendingChangeInsight(monthly: MonthlySummary[]): string {
   const previous = monthly[monthly.length - 2];
   const currentName = formatMonthName(current.month);
   const previousName = formatMonthName(previous.month);
+
+  if (current.month === thisMonth) {
+    return `So far in ${currentName} you've spent ${formatCurrency(current.expense)}. In all of ${previousName} you spent ${formatCurrency(previous.expense)}.`;
+  }
 
   if (previous.expense === 0) {
     return current.expense === 0
@@ -41,9 +50,10 @@ function getSpendingChangeInsight(monthly: MonthlySummary[]): string {
   return `Spending was the same in ${previousName} and ${currentName}, at ${formatCurrency(current.expense)}.`;
 }
 
-function getTopCategoryInsight(
+export function getTopCategoryInsight(
   month: string,
-  transactions: Transaction[]
+  transactions: Transaction[],
+  thisMonth: string
 ): string {
   const totals = new Map<string, number>();
   let totalExpense = 0;
@@ -54,8 +64,10 @@ function getTopCategoryInsight(
     totalExpense += amount;
   }
 
+  const when = month === thisMonth ? `so far in ${formatMonthName(month)}` : `in ${formatMonthName(month)}`;
+
   if (totalExpense === 0) {
-    return `No expenses are recorded for ${formatMonthName(month)}.`;
+    return `No expenses are recorded ${when}.`;
   }
 
   let topCategory = "";
@@ -69,35 +81,37 @@ function getTopCategoryInsight(
 
   const pct = (topAmount / totalExpense) * 100;
 
-  return `${topCategory} was your biggest expense in ${formatMonthName(month)}: ${pct.toFixed(0)}% of spending (${formatCurrency(topAmount)}).`;
+  return `${topCategory} is your biggest expense ${when}: ${pct.toFixed(0)}% of spending (${formatCurrency(topAmount)}).`;
 }
 
-function getNetPositionInsight(current: MonthlySummary): string {
+export function getNetPositionInsight(current: MonthlySummary, thisMonth: string): string {
   const name = formatMonthName(current.month);
+  const when = current.month === thisMonth ? `So far in ${name}` : `In ${name}`;
   if (current.net > 0) {
-    return `In ${name}, income was ${formatCurrency(current.net)} more than expenses.`;
+    return `${when}, income is ${formatCurrency(current.net)} more than expenses.`;
   }
   if (current.net < 0) {
-    return `In ${name}, expenses were ${formatCurrency(Math.abs(current.net))} more than income.`;
+    return `${when}, expenses are ${formatCurrency(Math.abs(current.net))} more than income.`;
   }
-  return `In ${name}, income and expenses were equal.`;
+  return `${when}, income and expenses are equal.`;
 }
 
-function getSavingsRateInsight(current: MonthlySummary): string {
+export function getSavingsRateInsight(current: MonthlySummary, thisMonth: string): string {
   const name = formatMonthName(current.month);
+  const when = current.month === thisMonth ? `so far in ${name}` : `in ${name}`;
   if (current.income === 0) {
-    return `No income is recorded for ${name}, so there is no savings rate.`;
+    return `No income is recorded ${when}, so there is no savings rate.`;
   }
 
   const rate = ((current.income - current.expense) / current.income) * 100;
 
   if (rate > 0) {
-    return `You saved ${rate.toFixed(0)}% of your income in ${name}.`;
+    return `You've saved ${rate.toFixed(0)}% of your income ${when}.`;
   }
   if (rate < 0) {
-    return `You spent ${Math.abs(rate).toFixed(0)}% more than you earned in ${name}.`;
+    return `You've spent ${Math.abs(rate).toFixed(0)}% more than you've earned ${when}.`;
   }
-  return `You spent all of your income in ${name}.`;
+  return `You've spent all of your income ${when}.`;
 }
 
 export default function FinancialInsights() {
@@ -117,23 +131,24 @@ export default function FinancialInsights() {
 
   const monthly = [...monthlyRaw].sort((a, b) => a.month.localeCompare(b.month));
   const latest = monthly[monthly.length - 1];
+  const thisMonth = currentMonth();
 
   const insights = !latest
     ? ["Add a transaction to see insights about your spending."]
     : [
-        getSpendingChangeInsight(monthly),
-        getTopCategoryInsight(latest.month, transactions),
-        getNetPositionInsight(latest),
-        getSavingsRateInsight(latest),
+        getSpendingChangeInsight(monthly, thisMonth),
+        getTopCategoryInsight(latest.month, transactions, thisMonth),
+        getNetPositionInsight(latest, thisMonth),
+        getSavingsRateInsight(latest, thisMonth),
       ];
 
   return (
     <div className="card">
-      <h2 className="text-base font-semibold">Insights</h2>
+      <h2 className="text-lg font-semibold">Insights</h2>
 
       <div className="mt-3">
         {isLoading && (
-          <p className="text-sm text-muted-foreground">Loading insights…</p>
+          <p className="text-base text-muted-foreground">Loading insights…</p>
         )}
 
         {!isLoading && error && <Alert>Couldn&apos;t load insights. {error}</Alert>}
@@ -143,7 +158,7 @@ export default function FinancialInsights() {
             {insights.map((insight) => (
               <li
                 key={insight}
-                className="border-b border-border py-2.5 text-sm last:border-b-0"
+                className="border-b border-border py-3 text-base last:border-b-0"
               >
                 {insight}
               </li>

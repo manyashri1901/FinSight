@@ -22,11 +22,11 @@ export default function MarketOverview() {
 
   return (
     <div className="card">
-      <h2 className="mb-4 text-base font-semibold">Income and expenses by month</h2>
+      <h2 className="mb-4 text-lg font-semibold">Income and expenses by month</h2>
 
       {isLoading && (
-        <div className="flex h-75 items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading chart…</p>
+        <div className="flex h-72 items-center justify-center">
+          <p className="text-base text-muted-foreground">Loading chart…</p>
         </div>
       )}
 
@@ -35,8 +35,8 @@ export default function MarketOverview() {
       )}
 
       {!isLoading && !error && isEmpty && (
-        <div className="flex h-75 items-center justify-center text-center">
-          <p className="text-sm text-muted-foreground">
+        <div className="flex h-72 items-center justify-center text-center">
+          <p className="text-base text-muted-foreground">
             No income or expenses yet. Add a transaction to see this chart.
           </p>
         </div>

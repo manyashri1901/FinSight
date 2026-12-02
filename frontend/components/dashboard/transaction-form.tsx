@@ -14,11 +14,23 @@ interface TransactionFormProps {
   initial?: Transaction | null;
   onSubmit: (payload: TransactionCreatePayload) => Promise<void>;
   onCancel: () => void;
+  /** Only when editing */
+  onDelete?: () => Promise<void>;
 }
 
 const FIELDS = ["title", "amount", "type", "category", "transaction_date", "description"];
 
-export default function TransactionForm({ initial, onSubmit, onCancel }: TransactionFormProps) {
+const TYPES: { value: TransactionType; label: string }[] = [
+  { value: "expense", label: "Expense" },
+  { value: "income", label: "Income" },
+];
+
+export default function TransactionForm({
+  initial,
+  onSubmit,
+  onCancel,
+  onDelete,
+}: TransactionFormProps) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [category, setCategory] = useState(initial?.category ?? "");
@@ -29,6 +41,7 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
   const [description, setDescription] = useState(initial?.description ?? "");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const fields = useFieldErrors();
 
   // A transaction saved before the list was fixed may have another category.
@@ -65,6 +78,12 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
     return problems;
   };
 
+  const showFailure = (err: unknown) => {
+    const { fieldErrors, general } = splitFormError(err, FIELDS);
+    fields.setErrors(fieldErrors);
+    setError(general);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -84,9 +103,21 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
         description: description.trim() || null,
       });
     } catch (err) {
-      const { fieldErrors, general } = splitFormError(err, FIELDS);
-      fields.setErrors(fieldErrors);
-      setError(general);
+      showFailure(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    setError("");
+    setSubmitting(true);
+    try {
+      await onDelete();
+    } catch (err) {
+      setConfirmingDelete(false);
+      showFailure(err);
     } finally {
       setSubmitting(false);
     }
@@ -94,7 +125,7 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h2 className="pr-10 text-base font-semibold">
+      <h2 className="pr-12 text-lg font-semibold">
         {initial ? "Edit transaction" : "Add transaction"}
       </h2>
 
@@ -103,8 +134,62 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
       {/* Messages sit outside the labels so they aren't part of a field's name */}
       <div>
         <label className="field-label">
+          Amount (₹)
+          <span className="relative block">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-2xl text-muted-foreground"
+            >
+              ₹
+            </span>
+            <input
+              type="number"
+              name="amount"
+              inputMode="decimal"
+              placeholder="0"
+              {...AMOUNT_INPUT_LIMITS}
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                fields.clear("amount");
+              }}
+              required
+              data-autofocus={initial ? undefined : ""}
+              className="field h-16 pl-9 text-3xl font-semibold tabular-nums"
+              {...fields.inputProps("amount")}
+            />
+          </span>
+        </label>
+        <FieldError {...fields.messageProps("amount")} />
+      </div>
+
+      <fieldset>
+        <legend className="field-label">Type</legend>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          {TYPES.map((option) => (
+            <label key={option.value} className="block">
+              <input
+                type="radio"
+                name="type"
+                value={option.value}
+                checked={type === option.value}
+                onChange={() => changeType(option.value)}
+                className="peer sr-only"
+              />
+              <span className="flex min-h-11 items-center justify-center rounded-md border border-input text-base font-medium peer-checked:border-primary peer-checked:bg-background peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+                {option.label}
+              </span>
+            </label>
+          ))}
+        </div>
+        <FieldError {...fields.messageProps("type")} />
+      </fieldset>
+
+      <div>
+        <label className="field-label">
           Title
           <input
+            name="title"
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
@@ -118,49 +203,12 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
         <FieldError {...fields.messageProps("title")} />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-        <div>
-          <label className="field-label">
-            Amount (₹)
-            <input
-              type="number"
-              inputMode="decimal"
-              {...AMOUNT_INPUT_LIMITS}
-              value={amount}
-              onChange={(e) => {
-                setAmount(e.target.value);
-                fields.clear("amount");
-              }}
-              required
-              className="field"
-              {...fields.inputProps("amount")}
-            />
-          </label>
-          <FieldError {...fields.messageProps("amount")} />
-        </div>
-
-        <div>
-          <label className="field-label">
-            Type
-            <select
-              value={type}
-              onChange={(e) => changeType(e.target.value as TransactionType)}
-              className="field"
-              {...fields.inputProps("type")}
-            >
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-            </select>
-          </label>
-          <FieldError {...fields.messageProps("type")} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 sm:gap-3">
         <div>
           <label className="field-label">
             Category
             <select
+              name="category"
               value={category}
               onChange={(e) => {
                 setCategory(e.target.value);
@@ -191,6 +239,7 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
             Date
             <input
               type="date"
+              name="transaction_date"
               value={transactionDate}
               onChange={(e) => {
                 setTransactionDate(e.target.value);
@@ -209,6 +258,7 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
         <label className="field-label">
           Description (optional)
           <textarea
+            name="description"
             value={description ?? ""}
             onChange={(e) => {
               setDescription(e.target.value);
@@ -222,15 +272,49 @@ export default function TransactionForm({ initial, onSubmit, onCancel }: Transac
         <FieldError {...fields.messageProps("description")} />
       </div>
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
-          Cancel
-        </button>
-
-        <button type="submit" disabled={submitting} className="btn btn-primary">
-          {submitting ? "Saving…" : initial ? "Save changes" : "Add transaction"}
-        </button>
-      </div>
+      {confirmingDelete ? (
+        <div className="space-y-3 border-t border-border pt-4" role="group" aria-label="Confirm delete">
+          <p className="text-base font-medium">Delete this transaction?</p>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(false)}
+              disabled={submitting}
+              className="btn btn-secondary"
+            >
+              Keep it
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={submitting}
+              className="btn btn-primary"
+            >
+              {submitting ? "Deleting…" : "Delete"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3 pt-2">
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={onCancel} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={submitting} className="btn btn-primary">
+              {submitting ? "Saving…" : initial ? "Save changes" : "Add transaction"}
+            </button>
+          </div>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              className="btn btn-secondary w-full"
+            >
+              Delete transaction
+            </button>
+          )}
+        </div>
+      )}
     </form>
   );
 }

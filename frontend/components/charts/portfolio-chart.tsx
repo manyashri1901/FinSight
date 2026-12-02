@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { formatAxisCurrency, formatCurrency } from "@/lib/currency";
+import { niceAxis } from "@/lib/ticks";
 import { CHART_AXIS, CHART_COLORS, CHART_GRID, CHART_TOOLTIP } from "@/constants/charts";
 
 interface BalanceData {
@@ -22,8 +23,10 @@ interface PortfolioChartProps {
 }
 
 export default function PortfolioChart({ data }: PortfolioChartProps) {
+  const { ticks, domain } = niceAxis(data.map((row) => row.balance));
+
   return (
-    <div className="h-75 w-full">
+    <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid {...CHART_GRID} />
@@ -33,7 +36,13 @@ export default function PortfolioChart({ data }: PortfolioChartProps) {
             dataKey="month"
             padding={{ left: 12, right: 12 }}
           />
-          <YAxis {...CHART_AXIS} tickFormatter={formatAxisCurrency} />
+          <YAxis
+            {...CHART_AXIS}
+            ticks={ticks}
+            domain={domain}
+            interval={0}
+            tickFormatter={formatAxisCurrency}
+          />
           <Tooltip
             {...CHART_TOOLTIP}
             formatter={(value) => [formatCurrency(Number(value)), "Balance"]}

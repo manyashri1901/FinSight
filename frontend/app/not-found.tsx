@@ -9,7 +9,7 @@ export default function NotFound() {
       <div className="text-center">
         <h1 className="text-xl font-semibold">Page not found</h1>
         <p className="mt-3">
-          <Link href="/" className="link">
+          <Link href="/" className="link-tap">
             Go to the home page
           </Link>
         </p>

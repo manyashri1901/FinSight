@@ -33,7 +33,8 @@ export default function OverviewCards() {
       title: "Net balance",
       value: formatSignedCurrency(balance),
       color: "text-foreground",
-      note: balance > 0 ? "Income is higher than expenses"
+      note:
+        balance > 0 ? "Income is higher than expenses"
         : balance < 0 ? "Expenses are higher than income"
         : "Income and expenses are equal",
       highlight: true,
@@ -47,14 +48,19 @@ export default function OverviewCards() {
   ];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
       {cards.map((card) => (
-        <div key={card.title} className={card.highlight ? "card-highlight" : "card"}>
+        <div
+          key={card.title}
+          className={card.highlight ? "card-highlight p-4 lg:p-5" : "card p-4 lg:p-5"}
+        >
           <p className="text-sm text-muted-foreground">{card.title}</p>
-          <p className={`mt-1 text-2xl font-semibold tabular-nums ${card.color}`}>
+          <p
+            className={`mt-1 wrap-break-word text-xl font-semibold tabular-nums sm:text-2xl ${card.color}`}
+          >
             {isLoading ? "…" : card.value}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {isLoading ? "" : card.note}
           </p>
         </div>

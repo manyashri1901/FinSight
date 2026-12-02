@@ -81,7 +81,6 @@ async function loadEverything() {
 function expectNoUserData() {
   expect(data().transactions).toEqual([]);
   expect(data().monthly).toEqual([]);
-  expect(data().categories).toEqual([]);
   expect(data().status).toBe("idle");
   expect(data().analyticsStatus).toBe("idle");
 }
@@ -204,7 +203,6 @@ describe("chart data", () => {
 
     await vi.waitFor(() =>
       expect(calls.map((c) => c.path).sort()).toEqual([
-        "/analytics/category-breakdown",
         "/analytics/monthly-summary",
         "/transactions",
       ])

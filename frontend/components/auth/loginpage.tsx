@@ -106,7 +106,7 @@ export default function LoginPage() {
 
         {PASSWORD_RESET_ENABLED && (
           <p className="text-right text-sm">
-            <Link href="/forgot-password" className="link">
+            <Link href="/forgot-password" className="link-tap">
               Forgot password?
             </Link>
           </p>
@@ -123,7 +123,7 @@ export default function LoginPage() {
 
       <p className="mt-5 text-sm text-muted-foreground">
         No account?{" "}
-        <Link href="/signup" className="link">
+        <Link href="/signup" className="link-tap">
           Create one
         </Link>
       </p>

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { transactionService } from "@/services/transaction-service";
 import { analyticsService } from "@/services/analytics-service";
 import { ApiError } from "@/services/api";
-import type { CategoryTotal, MonthlySummary } from "@/types/analytics";
+import type { MonthlySummary } from "@/types/analytics";
 import type {
   Transaction,
   TransactionCreatePayload,
@@ -16,9 +16,8 @@ interface DashboardState {
   status: Status;
   error: string | null;
 
-  /** Server-side totals. Reloaded whenever a transaction changes. */
+  /** Month-by-month totals from the server. Reloaded whenever a transaction changes. */
   monthly: MonthlySummary[];
-  categories: CategoryTotal[];
   analyticsStatus: Status;
   analyticsError: string | null;
 
@@ -36,7 +35,6 @@ const EMPTY = {
   status: "idle" as const,
   error: null,
   monthly: [],
-  categories: [],
   analyticsStatus: "idle" as const,
   analyticsError: null,
 };
@@ -79,12 +77,9 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       set({ analyticsStatus: "loading", analyticsError: null });
     }
     try {
-      const [monthly, categories] = await Promise.all([
-        analyticsService.monthlySummary(),
-        analyticsService.categoryBreakdown(),
-      ]);
+      const monthly = await analyticsService.monthlySummary();
       if (isStale()) return;
-      set({ monthly, categories, analyticsStatus: "loaded", analyticsError: null });
+      set({ monthly, analyticsStatus: "loaded", analyticsError: null });
     } catch (err) {
       if (isStale()) return;
       set({ analyticsStatus: "error", analyticsError: errorMessage(err) });

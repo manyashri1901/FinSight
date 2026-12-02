@@ -206,7 +206,7 @@ export default function ForgotPasswordPage() {
       )}
 
       <p className="mt-5 text-sm">
-        <Link href="/login" className="link">
+        <Link href="/login" className="link-tap">
           Back to log in
         </Link>
       </p>

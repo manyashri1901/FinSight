@@ -20,7 +20,7 @@ export const CHART_GRID = {
 } as const;
 
 export const CHART_AXIS = {
-  fontSize: 12,
+  fontSize: 13,
   tickLine: false,
   axisLine: false,
   tick: { fill: AXIS_TEXT },

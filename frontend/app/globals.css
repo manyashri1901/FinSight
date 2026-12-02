@@ -66,6 +66,12 @@
     border-color: var(--line);
   }
 
+  /* One step larger than the browser default (17px instead of 16px), so the
+     smallest text, 0.75rem, is still 13px */
+  html {
+    font-size: 106.25%;
+  }
+
   body {
     background-color: var(--obsidian);
     color: var(--ivory);
@@ -88,6 +94,23 @@
   }
 }
 
+/* The only animation in the app: a bottom sheet sliding up on a phone. It is
+   skipped for people who ask their device for less motion. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .sheet-panel {
+    animation: sheet-up 220ms ease-out;
+  }
+}
+
 @layer components {
   .card {
     @apply rounded-lg border border-border bg-card p-5;
@@ -97,8 +120,9 @@
     @apply rounded-lg border border-border bg-highlight p-5;
   }
 
+  /* 44px is the smallest comfortable touch target */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
@@ -111,6 +135,11 @@
 
   .link {
     @apply text-primary underline-offset-4 hover:underline;
+  }
+
+  /* A link that stands alone, so it gets a 44px target */
+  .link-tap {
+    @apply inline-flex min-h-11 min-w-11 items-center text-primary underline-offset-4 hover:underline;
   }
 
   .field-label {

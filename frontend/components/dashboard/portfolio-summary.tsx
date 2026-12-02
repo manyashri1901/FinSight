@@ -22,15 +22,15 @@ export default function PortfolioSummary() {
   return (
     <div className="card">
       <div className="mb-4">
-        <h2 className="text-base font-semibold">Balance over time</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold">Balance over time</h2>
+        <p className="text-base text-muted-foreground">
           Running total at the end of each month
         </p>
       </div>
 
       {isLoading && (
-        <div className="flex h-75 items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading chart…</p>
+        <div className="flex h-72 items-center justify-center">
+          <p className="text-base text-muted-foreground">Loading chart…</p>
         </div>
       )}
 
@@ -39,8 +39,8 @@ export default function PortfolioSummary() {
       )}
 
       {!isLoading && !error && isEmpty && (
-        <div className="flex h-75 items-center justify-center text-center">
-          <p className="text-sm text-muted-foreground">
+        <div className="flex h-72 items-center justify-center text-center">
+          <p className="text-base text-muted-foreground">
             No balance history yet. Add a transaction to see this chart.
           </p>
         </div>

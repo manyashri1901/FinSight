@@ -6,15 +6,37 @@ your money goes each month.
 ## Features
 
 - JWT-based authentication with bcrypt-hashed passwords and protected API routes
-- Income and expense transactions: create, edit, delete and list
-- Dashboard with all-time totals for income, expenses and balance
-- Monthly income vs. expense chart, running balance chart and all-time spending
-  by category
+- A landing page with screenshots of the real app, and a read-only demo account
+- Four pages under `/dashboard`:
+  - **Overview**: totals, short insights and the five latest transactions
+  - **Charts**: income against expenses by month, and the running balance
+  - **Categories**: a donut and a table of spending by category, for any month
+    or all time
+  - **Transactions**: the full list, with search and filters by type, category
+    and month, and add, edit and delete
 - A fixed category list in the transaction form
-- Short text insights, including the change in total spend from one month to the
-  next and the largest expense category
-- A read-only demo account with three months of sample data. It's rebuilt on the
-  first visit of each new month, so it covers the last three complete months.
+- Insights that compare a month with the one before it. A month that isn't over
+  yet says "so far" and isn't compared as if it were complete.
+- The demo has six months of sample data: this month so far and the five before.
+  It is rebuilt when the date calls for it.
+
+Layout: a sidebar on desktop (icons only on a tablet), and on a phone a bottom
+tab bar, a slim top bar, a floating + button and a bottom sheet for the form.
+Text is at least 13px, touch targets are at least 44px, and the layout respects
+the iPhone's notch and home indicator.
+
+### Install on a phone
+
+FinSight can be added to the home screen and opens full-screen like an app. On
+iPhone, use Share, then Add to Home Screen. On Android, use the browser menu and
+Install app. There is no offline mode.
+
+### Landing page screenshots
+
+The screenshots in `frontend/public/screenshots` come from the running app with
+the demo account. To refresh them after changing the UI, start the API and the
+frontend, then run `node scripts/landing-screenshots.mjs` in `frontend/`. It
+needs Chrome (set `CHROME_PATH` if it isn't found).
 
 Not built yet: a financial health score, a category-by-category "What Changed?"
 comparison, budgets and recommendations.

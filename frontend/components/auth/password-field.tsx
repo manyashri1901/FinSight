@@ -38,7 +38,7 @@ export default function PasswordField({ label, onChange, error, ...props }: Pass
           type="button"
           onClick={() => setVisible(!visible)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute right-1 top-1.5 flex h-11 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+          className="absolute right-1 top-1.5 flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
         >
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>

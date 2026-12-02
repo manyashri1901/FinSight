@@ -1,8 +1,9 @@
 """
 The demo account: a shared, read-only user filled with sample data.
 
-The data always covers the three complete calendar months before today, so it
-never goes stale. It is rebuilt on the first demo login of each new month.
+The data covers six calendar months: the current month so far, plus the five
+complete months before it. It is rebuilt whenever it no longer matches what
+today's date calls for, which is checked on every demo login.
 """
 
 import random
@@ -20,7 +21,9 @@ from app.utils.security import get_password_hash
 # example.com is reserved, so this address can never belong to a real person
 DEMO_EMAIL = "demo@example.com"
 DEMO_USERNAME = "Demo User"
-MONTHS_OF_DATA = 3
+
+# The current month so far, plus the five months before it
+MONTHS_OF_DATA = 6
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -32,11 +35,11 @@ def today_in_india() -> date:
     return datetime.now(IST).date()
 
 
-def previous_months(today: date, count: int = MONTHS_OF_DATA) -> list[tuple[int, int]]:
-    """The `count` complete (year, month) pairs before today, oldest first."""
+def covered_months(today: date, count: int = MONTHS_OF_DATA) -> list[tuple[int, int]]:
+    """The `count` (year, month) pairs ending with today's month, oldest first."""
     year, month = today.year, today.month
-    months = []
-    for _ in range(count):
+    months = [(year, month)]
+    for _ in range(count - 1):
         month -= 1
         if month == 0:
             year, month = year - 1, 12
@@ -44,24 +47,28 @@ def previous_months(today: date, count: int = MONTHS_OF_DATA) -> list[tuple[int,
     return months[::-1]
 
 
-def build_transactions(year: int, month: int) -> list[dict]:
+def build_transactions(year: int, month: int, today: date) -> list[dict]:
     """
-    One month of realistic transactions. Seeded by the month, so rebuilding the
-    same month always gives the same figures. Only days 1-28 are used.
+    One month of realistic transactions, none dated after `today`. Seeded by the
+    month, so the same month always gets the same figures. Only days 1-28 are
+    used. Rent and salary fall on the 1st, so even the first day of a month has
+    some spending to show.
     """
     rng = random.Random(year * 100 + month)
     rows: list[dict] = []
 
     def add(day, title, category, amount, kind=TransactionType.expense):
-        rows.append(
-            {
-                "title": title,
-                "category": category,
-                "amount": Decimal(amount),
-                "type": kind,
-                "transaction_date": date(year, month, day),
-            }
-        )
+        when = date(year, month, day)
+        if when <= today:
+            rows.append(
+                {
+                    "title": title,
+                    "category": category,
+                    "amount": Decimal(amount),
+                    "type": kind,
+                    "transaction_date": when,
+                }
+            )
 
     def between(low, high):
         return rng.randint(low, high)
@@ -73,8 +80,11 @@ def build_transactions(year: int, month: int) -> list[dict]:
     if month % 3 != 1:
         add(between(14, 24), "Freelance design work", "Freelance",
             between(16, 36) * 500, TransactionType.income)
+    if month % 3 == 0:
+        add(between(8, 20), "Savings account interest", "Interest",
+            between(900, 1600), TransactionType.income)
 
-    add(3, "House rent", "Rent", 22000)
+    add(1, "House rent", "Rent", 22000)
     add(between(8, 12), "BESCOM electricity bill", "Utilities", between(1150, 2300))
     add(5, "ACT Fibernet broadband", "Utilities", 999)
     add(7, "Jio mobile recharge", "Utilities", 349)
@@ -109,21 +119,32 @@ def build_transactions(year: int, month: int) -> list[dict]:
     add(between(9, 25), "Apollo Pharmacy", "Health", between(220, 1100))
     add(between(6, 27), "BookMyShow tickets", "Entertainment", between(350, 900))
 
+    if month % 2 == 0:
+        add(between(10, 22), "Online course", "Education", between(499, 1299))
+    if month % 4 == 1:
+        add(between(5, 25), "Birthday gift", "Other", between(600, 2200))
+
     return rows
 
 
-def _expected_months(today: date) -> set[str]:
-    return {f"{y:04d}-{m:02d}" for y, m in previous_months(today)}
+def _expected_rows(today: date) -> list[dict]:
+    return [
+        row
+        for year, month in covered_months(today)
+        for row in build_transactions(year, month, today)
+    ]
 
 
 def _is_up_to_date(db: Session, user: User, today: date) -> bool:
-    found = {
-        row[0]
-        for row in db.query(func.to_char(Transaction.transaction_date, "YYYY-MM"))
+    expected = _expected_rows(today)
+    count, total = (
+        db.query(func.count(Transaction.id), func.coalesce(func.sum(Transaction.amount), 0))
         .filter(Transaction.user_id == user.id)
-        .distinct()
-    }
-    return found == _expected_months(today)
+        .one()
+    )
+    return count == len(expected) and Decimal(total) == sum(
+        (row["amount"] for row in expected), Decimal(0)
+    )
 
 
 def ensure_demo_user(db: Session, today: date | None = None) -> User:
@@ -156,11 +177,9 @@ def ensure_demo_user(db: Session, today: date | None = None) -> User:
         db.query(Transaction).filter(Transaction.user_id == user.id).delete(
             synchronize_session=False
         )
-        for year, month in previous_months(today):
-            db.add_all(
-                Transaction(user_id=user.id, **row)
-                for row in build_transactions(year, month)
-            )
+        db.add_all(
+            Transaction(user_id=user.id, **row) for row in _expected_rows(today)
+        )
 
     db.commit()
     db.refresh(user)
